@@ -94,7 +94,6 @@ class ApiEndpoints {
 
   static String get verifyPan =>
       '$mineralMappingBaseUrl/mineral-mapping/pan-validation/pan-verification_v1';
-
   static String get saveUpdateConsumerDetails =>
       '$mineralMappingBaseUrl/mineral-mapping/consumer-project/save-update-consumer-Details';
   static String get consumerSignUp => saveUpdateConsumerDetails;
