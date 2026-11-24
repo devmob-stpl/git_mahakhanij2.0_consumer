@@ -13,15 +13,42 @@ class NetworkChecker {
   static bool? testOverrideIsConnected;
 
   /// Returns the current localized offline message based on the active app language.
-  static String get offlineMessage => LocaleNotifier.currentLocalizations.noInternetConnection;
+  static String get offlineMessage =>
+      LocaleNotifier.currentLocalizations.noInternetConnection;
+
+  static DateTime? _lastCheckTime;
+  static bool _lastResult = true;
+  static Future<bool>? _pendingCheck;
+  static DateTime? _lastOfflineMessageTime;
 
   /// Checks if the device has an active mobile network or internet connection.
-  /// If [host] is provided, attempts DNS lookup for that host. Otherwise, checks a reliable DNS target.
+  /// Deduplicates in-flight calls and caches the result for 2 seconds to avoid socket/DNS exhaustion.
   static Future<bool> isConnected([String? host]) async {
     if (testOverrideIsConnected != null) {
       return testOverrideIsConnected!;
     }
 
+    final now = DateTime.now();
+    if (_lastCheckTime != null &&
+        now.difference(_lastCheckTime!).inMilliseconds < 2000) {
+      return _lastResult;
+    }
+
+    if (_pendingCheck != null) {
+      return _pendingCheck!;
+    }
+
+    _pendingCheck = _performLookup(host);
+    try {
+      _lastResult = await _pendingCheck!;
+      _lastCheckTime = DateTime.now();
+      return _lastResult;
+    } finally {
+      _pendingCheck = null;
+    }
+  }
+
+  static Future<bool> _performLookup(String? host) async {
     String targetHost = 'google.com';
     if (host != null && host.trim().isNotEmpty) {
       String cleaned = host.trim();
@@ -65,9 +92,16 @@ class NetworkChecker {
   }
 
   /// Displays the localized offline error message in the currently selected language
-  /// via the application's root [scaffoldMessengerKey].
+  /// via the application's root [scaffoldMessengerKey]. Debounced to prevent SnackBar spam.
   static void showOfflineMessage() {
     try {
+      final now = DateTime.now();
+      if (_lastOfflineMessageTime != null &&
+          now.difference(_lastOfflineMessageTime!).inSeconds < 3) {
+        return;
+      }
+      _lastOfflineMessageTime = now;
+
       final messenger = scaffoldMessengerKey.currentState;
       if (messenger == null) return;
 

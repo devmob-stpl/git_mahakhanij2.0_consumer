@@ -7,6 +7,7 @@ import '../../domain/consumer_digitp_models.dart';
 import '../../domain/enquiry.dart';
 
 import '../../providers/consumer_digitp_provider.dart';
+import '../../providers/consumer_dashboard_count_provider.dart';
 import '../enquiry/enquiries_screen.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_scaffold.dart';
@@ -65,106 +66,118 @@ class _ConsumerActivityScreenState extends ConsumerState<ConsumerActivityScreen>
     final user = ref.watch(sessionProvider).currentUser;
     final isOrg = user?.isOrganization == true;
     final enquiries = ref.watch(enquiriesProvider);
-    final allAsync = ref.watch(consumerDigiTpListProvider(0));
-    final notReceivedAsync = ref.watch(consumerDigiTpListProvider(1));
-    final inTransitAsync = ref.watch(consumerDigiTpListProvider(2));
-    final deliveredAsync = ref.watch(consumerDigiTpListProvider(3));
 
-    final allCount = (allAsync.valueOrNull?.responseData?.count?.totalCount != null && (allAsync.valueOrNull?.responseData?.count?.totalCount ?? 0) > 0) 
-        ? allAsync.valueOrNull!.responseData!.count!.totalCount
-        : (allAsync.valueOrNull?.items.length ?? 0);
-
-    final inTransitCount = (inTransitAsync.valueOrNull?.responseData?.count?.inTransitCount != null && (inTransitAsync.valueOrNull?.responseData?.count?.inTransitCount ?? 0) > 0)
-        ? inTransitAsync.valueOrNull!.responseData!.count!.inTransitCount
-        : (inTransitAsync.valueOrNull?.items.length ?? 0);
-
-    final deliveredCount = (deliveredAsync.valueOrNull?.responseData?.count?.deliveredCount != null && (deliveredAsync.valueOrNull?.responseData?.count?.deliveredCount ?? 0) > 0)
-        ? deliveredAsync.valueOrNull!.responseData!.count!.deliveredCount
-        : (deliveredAsync.valueOrNull?.items.length ?? 0);
-
-    final notReceivedCount = (notReceivedAsync.valueOrNull?.responseData?.count?.notReceivedCount != null && (notReceivedAsync.valueOrNull?.responseData?.count?.notReceivedCount ?? 0) > 0)
-        ? notReceivedAsync.valueOrNull!.responseData!.count!.notReceivedCount
-        : (notReceivedAsync.valueOrNull?.items.length ?? 0);
+    // Watch lightweight dashboard counts for badge totals without firing 4 full list requests
+    final dashboardCountAsync = ref.watch(consumerDashboardCountProvider);
+    final countData = dashboardCountAsync.valueOrNull?.responseData;
 
     final activeStatus = _getStatusForChip(_activeChip);
-    final activeAsync = activeStatus == 0 ? allAsync : (activeStatus == 1 ? notReceivedAsync : (activeStatus == 2 ? inTransitAsync : deliveredAsync));
+    // ONLY fetch the list of items for the currently active chip!
+    final activeAsync = activeStatus >= 0
+        ? ref.watch(consumerDigiTpListProvider(activeStatus))
+        : null;
+
+    final allCount = countData?.totalCount ??
+        (activeStatus == 0 ? activeAsync?.valueOrNull?.responseData?.count?.totalCount : null) ??
+        (activeStatus == 0 ? (activeAsync?.valueOrNull?.items.length ?? 0) : 0);
+
+    final notReceivedCount = countData?.notReceivedCount ??
+        (activeStatus == 1 ? activeAsync?.valueOrNull?.responseData?.count?.notReceivedCount : null) ??
+        (activeStatus == 1 ? (activeAsync?.valueOrNull?.items.length ?? 0) : 0);
+
+    final inTransitCount = countData?.inTransitCount ??
+        (activeStatus == 2 ? activeAsync?.valueOrNull?.responseData?.count?.inTransitCount : null) ??
+        (activeStatus == 2 ? (activeAsync?.valueOrNull?.items.length ?? 0) : 0);
+
+    final deliveredCount = countData?.deliveredCount ??
+        (activeStatus == 3 ? activeAsync?.valueOrNull?.responseData?.count?.deliveredCount : null) ??
+        (activeStatus == 3 ? (activeAsync?.valueOrNull?.items.length ?? 0) : 0);
 
     return AppScaffold(
       title: loc.digitpPasses.replaceAll('\n', ' '),
       showBackButton: Navigator.canPop(context),
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(consumerDigiTpListProvider(0));
-          ref.invalidate(consumerDigiTpListProvider(1));
-          ref.invalidate(consumerDigiTpListProvider(2));
-          ref.invalidate(consumerDigiTpListProvider(3));
+          ref.invalidate(consumerDashboardCountProvider);
+          if (activeStatus >= 0) {
+            ref.invalidate(consumerDigiTpListProvider(activeStatus));
+          }
         },
-        child: SingleChildScrollView(
+        child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Filter Chips Bar
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildChip(
-                      chip: ActivityChip.all,
-                      icon: Icons.list_alt_outlined,
-                      label: loc.all,
-                      count: allCount,
-                      isLoading: allAsync.isLoading,
-                    ),
-                    const SizedBox(width: 8),
-                    _buildChip(
-                      chip: ActivityChip.notReceived,
-                      icon: Icons.pending_actions_outlined,
-                      label: loc.notReceived,
-                      count: notReceivedCount,
-                      isLoading: notReceivedAsync.isLoading,
-                    ),
-                    const SizedBox(width: 8),
-                    _buildChip(
-                      chip: ActivityChip.live,
-                      icon: Icons.local_shipping_outlined,
-                      label: loc.inTransit,
-                      count: inTransitCount,
-                      isLoading: inTransitAsync.isLoading,
-                    ),
-                    const SizedBox(width: 8),
-                    _buildChip(
-                      chip: ActivityChip.delivered,
-                      icon: Icons.check_circle_outline,
-                      label: loc.delivered,
-                      count: deliveredCount,
-                      isLoading: deliveredAsync.isLoading,
-                    ),
-                    if (isOrg) ...[
+          slivers: [
+            // Filter Chips Bar
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              sliver: SliverToBoxAdapter(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildChip(
+                        chip: ActivityChip.all,
+                        icon: Icons.list_alt_outlined,
+                        label: loc.all,
+                        count: allCount,
+                        isLoading: activeStatus == 0 && (activeAsync?.isLoading == true),
+                      ),
                       const SizedBox(width: 8),
                       _buildChip(
-                        chip: ActivityChip.enquiries,
-                        icon: Icons.chat_bubble_outline,
-                        label: loc.enquiries,
-                        count: enquiries.length,
-                        isLoading: false,
+                        chip: ActivityChip.notReceived,
+                        icon: Icons.pending_actions_outlined,
+                        label: loc.notReceived,
+                        count: notReceivedCount,
+                        isLoading: activeStatus == 1 && (activeAsync?.isLoading == true),
                       ),
+                      const SizedBox(width: 8),
+                      _buildChip(
+                        chip: ActivityChip.live,
+                        icon: Icons.local_shipping_outlined,
+                        label: loc.inTransit,
+                        count: inTransitCount,
+                        isLoading: activeStatus == 2 && (activeAsync?.isLoading == true),
+                      ),
+                      const SizedBox(width: 8),
+                      _buildChip(
+                        chip: ActivityChip.delivered,
+                        icon: Icons.check_circle_outline,
+                        label: loc.delivered,
+                        count: deliveredCount,
+                        isLoading: activeStatus == 3 && (activeAsync?.isLoading == true),
+                      ),
+                      if (isOrg) ...[
+                        const SizedBox(width: 8),
+                        _buildChip(
+                          chip: ActivityChip.enquiries,
+                          icon: Icons.chat_bubble_outline,
+                          label: loc.enquiries,
+                          count: enquiries.length,
+                          isLoading: false,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
+            ),
 
-              // ENQUIRIES CHIP
-              if (_activeChip == ActivityChip.enquiries) ...[
-                ...enquiries.map((enq) => _buildEnquiryCard(context, enq)),
-              ],
+            // ENQUIRIES CHIP
+            if (_activeChip == ActivityChip.enquiries)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => _buildEnquiryCard(context, enquiries[index]),
+                    childCount: enquiries.length,
+                  ),
+                ),
+              ),
 
-              // DIGITP LIST (ALL status=0 OR NOT RECEIVED status=1 OR IN TRANSIT status=2 OR DELIVERED status=3)
-              if (_activeChip == ActivityChip.all || _activeChip == ActivityChip.notReceived || _activeChip == ActivityChip.live || _activeChip == ActivityChip.delivered) ...[
-                activeAsync.when(
-                  loading: () => Container(
+            // DIGITP LIST (ALL status=0 OR NOT RECEIVED status=1 OR IN TRANSIT status=2 OR DELIVERED status=3)
+            if (activeAsync != null)
+              activeAsync.when(
+                loading: () => SliverToBoxAdapter(
+                  child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 40),
                     child: Center(
                       child: Column(
@@ -180,116 +193,130 @@ class _ConsumerActivityScreenState extends ConsumerState<ConsumerActivityScreen>
                       ),
                     ),
                   ),
-                  error: (err, stack) => Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFFCA5A5)),
-                    ),
-                    child: Column(
-                      children: [
-                        const Icon(Icons.error_outline, size: 36, color: Color(0xFFDC2626)),
-                        const SizedBox(height: 8),
-                        Text(
-                          loc.failedToLoadDigiTpList,
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF991B1B)),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          err.toString(),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF7F1D1D)),
-                        ),
-                        const SizedBox(height: 12),
-                        AppButton(
-                          label: loc.retryFetching,
-                          size: AppButtonSize.small,
-                          variant: AppButtonVariant.primary,
-                          onPressed: () => ref.invalidate(consumerDigiTpListProvider(activeStatus)),
-                        ),
-                      ],
+                ),
+                error: (err, stack) => SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFFCA5A5)),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.error_outline, size: 36, color: Color(0xFFDC2626)),
+                          const SizedBox(height: 8),
+                          Text(
+                            loc.failedToLoadDigiTpList,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF991B1B)),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            err.toString(),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF7F1D1D)),
+                          ),
+                          const SizedBox(height: 12),
+                          AppButton(
+                            label: loc.retryFetching,
+                            size: AppButtonSize.small,
+                            variant: AppButtonVariant.primary,
+                            onPressed: () => ref.invalidate(consumerDigiTpListProvider(activeStatus)),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  data: (response) {
-                    final items = response.items;
+                ),
+                data: (response) {
+                  final items = response.items;
 
-                    if (items.isEmpty) {
-                      final titleStr = activeStatus == 0
-                          ? loc.noDeliveriesFound
-                          : (activeStatus == 1
-                              ? loc.noNotReceivedPasses
-                              : (activeStatus == 2 ? loc.noActiveDeliveries : loc.noDeliveredItems));
-                      final subStr = activeStatus == 0
-                          ? loc.noDeliveriesFoundDesc
-                          : (activeStatus == 1
-                              ? loc.noNotReceivedPassesDesc
-                              : (activeStatus == 2
-                                  ? loc.noDeliveriesInTransitDesc
-                                  : loc.noDeliveriesReceivedDesc));
+                  if (items.isEmpty) {
+                    final titleStr = activeStatus == 0
+                        ? loc.noDeliveriesFound
+                        : (activeStatus == 1
+                            ? loc.noNotReceivedPasses
+                            : (activeStatus == 2 ? loc.noActiveDeliveries : loc.noDeliveredItems));
+                    final subStr = activeStatus == 0
+                        ? loc.noDeliveriesFoundDesc
+                        : (activeStatus == 1
+                            ? loc.noNotReceivedPassesDesc
+                            : (activeStatus == 2
+                                ? loc.noDeliveriesInTransitDesc
+                                : loc.noDeliveriesReceivedDesc));
 
-                      return Container(
-                        padding: const EdgeInsets.all(24),
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFF1F5F9),
-                                shape: BoxShape.circle,
+                    return SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Container(
+                          padding: const EdgeInsets.all(24),
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFF1F5F9),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  activeStatus == 2 ? Icons.local_shipping_outlined : Icons.assignment_outlined,
+                                  size: 36,
+                                  color: const Color(0xFF64748B),
+                                ),
                               ),
-                              child: Icon(
-                                activeStatus == 2 ? Icons.local_shipping_outlined : Icons.assignment_outlined,
-                                size: 36,
-                                color: const Color(0xFF64748B),
+                              const SizedBox(height: 12),
+                              Text(
+                                titleStr,
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              titleStr,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              subStr,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 12.5, color: AppColors.inkSecondary),
-                            ),
-                            const SizedBox(height: 16),
-                            AppButton(
-                              label: loc.refresh,
-                              size: AppButtonSize.small,
-                              variant: AppButtonVariant.secondary,
-                              icon: const Icon(Icons.refresh, size: 16),
-                              onPressed: () => ref.invalidate(consumerDigiTpListProvider(activeStatus)),
-                            ),
-                          ],
+                              const SizedBox(height: 6),
+                              Text(
+                                subStr,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 12.5, color: AppColors.inkSecondary),
+                              ),
+                              const SizedBox(height: 16),
+                              AppButton(
+                                label: loc.refresh,
+                                size: AppButtonSize.small,
+                                variant: AppButtonVariant.secondary,
+                                icon: const Icon(Icons.refresh, size: 16),
+                                onPressed: () => ref.invalidate(consumerDigiTpListProvider(activeStatus)),
+                              ),
+                            ],
+                          ),
                         ),
-                      );
-                    }
+                      ),
+                    );
+                  }
 
-                    return ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
+                  // Virtualized list: only instantiates widgets currently visible on screen
+                  return SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverList.separated(
                       itemCount: items.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
                       itemBuilder: (context, index) {
                         final item = items[index];
                         return _buildDigiTpCard(context, item, activeStatus);
                       },
-                    );
-                  },
-                ),
-              ],
-            ],
-          ),
+                    ),
+                  );
+                },
+              ),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 20),
+            ),
+          ],
         ),
       ),
     );

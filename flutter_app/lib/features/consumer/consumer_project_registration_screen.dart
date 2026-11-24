@@ -31,7 +31,7 @@ class ConsumerProjectRegistrationScreen extends ConsumerStatefulWidget {
 class _ConsumerProjectRegistrationScreenState extends ConsumerState<ConsumerProjectRegistrationScreen> {
   final _nameController = TextEditingController();
   final _line1Controller = TextEditingController();
-  final _pincodeController = TextEditingController(text: '411045');
+  final _pincodeController = TextEditingController(text: '');
 
   String _district = 'Pune';
   String _taluka = 'Haveli';
@@ -251,8 +251,8 @@ class _ConsumerProjectRegistrationScreenState extends ConsumerState<ConsumerProj
                 onPressed: () async {
                   final result = await MapLocationPickerModal.show(
                     context,
-                    initialLat: _latitude ?? 18.520430,
-                    initialLng: _longitude ?? 73.856740,
+                    initialLat: _latitude ?? 0.0,
+                    initialLng: _longitude ?? 0.0,
                     initialAddress: _line1Controller.text.trim(),
                     district: _district,
                     taluka: _taluka,

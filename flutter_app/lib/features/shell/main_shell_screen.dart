@@ -3,50 +3,108 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../l10n/app_localizations.dart';
-import '../../providers/consumer_dashboard_count_provider.dart';
-import '../../providers/consumer_digitp_provider.dart';
-import '../../providers/consumer_report_provider.dart';
-import '../../providers/consumer_profile_provider.dart';
-import '../../providers/consumer_projects_provider.dart';
 import '../../providers/session_provider.dart';
 
-class MainShellScreen extends ConsumerWidget {
+class MainShellScreen extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
 
   const MainShellScreen({super.key, required this.navigationShell});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MainShellScreen> createState() => _MainShellScreenState();
+}
+
+class _MainShellScreenState extends ConsumerState<MainShellScreen> {
+  DateTime _lastTapTime = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _onTabTapped(int branchIndex) {
+    // Repeated taps on the active tab should be ignored to avoid redundant router rebuilds
+    if (widget.navigationShell.currentIndex == branchIndex) {
+      return;
+    }
+
+    final now = DateTime.now();
+    // Debounce rapid tab switches (within 400ms) to prevent UI thread lockups and ANRs
+    if (now.difference(_lastTapTime).inMilliseconds < 400) {
+      return;
+    }
+    _lastTapTime = now;
+
+    // Switch branches cleanly without resetting state or re-firing network requests
+    widget.navigationShell.goBranch(
+      branchIndex,
+      initialLocation: false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final user = ref.watch(sessionProvider).currentUser;
     final isOrg = user?.isOrganization == true;
 
     final tabConfigs = isOrg
         ? [
-            _TabConfig(label: loc.home, icon: Icons.home_outlined, activeIcon: Icons.home, branchIndex: 0),
-            _TabConfig(label: loc.projectsTab, icon: Icons.domain_outlined, activeIcon: Icons.domain, branchIndex: 1),
-            _TabConfig(label: loc.activityTab, icon: Icons.show_chart, activeIcon: Icons.show_chart, branchIndex: 2),
-            _TabConfig(label: loc.reports, icon: Icons.insert_chart_outlined, activeIcon: Icons.insert_chart, branchIndex: 3),
-            _TabConfig(label: loc.kycVerification, icon: Icons.person_outline, activeIcon: Icons.person, branchIndex: 4),
+            _TabConfig(
+                label: loc.home,
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home,
+                branchIndex: 0),
+            _TabConfig(
+                label: loc.projectsTab,
+                icon: Icons.domain_outlined,
+                activeIcon: Icons.domain,
+                branchIndex: 1),
+            _TabConfig(
+                label: loc.activityTab,
+                icon: Icons.show_chart,
+                activeIcon: Icons.show_chart,
+                branchIndex: 2),
+            _TabConfig(
+                label: loc.reports,
+                icon: Icons.insert_chart_outlined,
+                activeIcon: Icons.insert_chart,
+                branchIndex: 3),
+            _TabConfig(
+                label: loc.kycVerification,
+                icon: Icons.person_outline,
+                activeIcon: Icons.person,
+                branchIndex: 4),
           ]
         : [
-            _TabConfig(label: loc.home, icon: Icons.home_outlined, activeIcon: Icons.home, branchIndex: 0),
-            _TabConfig(label: loc.activityTab, icon: Icons.show_chart, activeIcon: Icons.show_chart, branchIndex: 2),
-            _TabConfig(label: loc.reports, icon: Icons.insert_chart_outlined, activeIcon: Icons.insert_chart, branchIndex: 3),
-            _TabConfig(label: loc.kycVerification, icon: Icons.person_outline, activeIcon: Icons.person, branchIndex: 4),
+            _TabConfig(
+                label: loc.home,
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home,
+                branchIndex: 0),
+            _TabConfig(
+                label: loc.activityTab,
+                icon: Icons.show_chart,
+                activeIcon: Icons.show_chart,
+                branchIndex: 2),
+            _TabConfig(
+                label: loc.reports,
+                icon: Icons.insert_chart_outlined,
+                activeIcon: Icons.insert_chart,
+                branchIndex: 3),
+            _TabConfig(
+                label: loc.kycVerification,
+                icon: Icons.person_outline,
+                activeIcon: Icons.person,
+                branchIndex: 4),
           ];
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        if (navigationShell.currentIndex != 0) {
-          navigationShell.goBranch(0);
+        if (widget.navigationShell.currentIndex != 0) {
+          widget.navigationShell.goBranch(0);
         }
       },
       child: Scaffold(
         backgroundColor: AppColors.canvas,
-        body: navigationShell,
+        body: widget.navigationShell,
         bottomNavigationBar: Container(
           decoration: const BoxDecoration(
             color: Colors.white,
@@ -62,36 +120,12 @@ class MainShellScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: List.generate(tabConfigs.length, (index) {
               final tab = tabConfigs[index];
-              final isActive = navigationShell.currentIndex == tab.branchIndex;
+              final isActive =
+                  widget.navigationShell.currentIndex == tab.branchIndex;
 
               return Expanded(
                 child: InkWell(
-                  onTap: () {
-                    switch (tab.branchIndex) {
-                      case 0:
-                        ref.invalidate(consumerDashboardCountProvider);
-                        ref.invalidate(consumerDigiTpListProvider);
-                        break;
-                      case 1:
-                        ref.invalidate(consumerProjectsProvider);
-                        break;
-                      case 2:
-                        ref.invalidate(consumerDigiTpListProvider);
-                        break;
-                      case 3:
-                        ref.invalidate(consumerPlotsProvider);
-                        ref.invalidate(consumerReportProvider);
-                        break;
-                      case 4:
-                        ref.invalidate(consumerProfileProvider);
-                        break;
-                    }
-
-                    navigationShell.goBranch(
-                      tab.branchIndex,
-                      initialLocation: tab.branchIndex == navigationShell.currentIndex,
-                    );
-                  },
+                  onTap: () => _onTabTapped(tab.branchIndex),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -99,13 +133,17 @@ class MainShellScreen extends ConsumerWidget {
                         width: 44,
                         height: 26,
                         decoration: BoxDecoration(
-                          color: isActive ? const Color(0xFFEEF4FF) : Colors.transparent,
+                          color: isActive
+                              ? const Color(0xFFEEF4FF)
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(13),
                         ),
                         child: Icon(
                           isActive ? tab.activeIcon : tab.icon,
                           size: 20,
-                          color: isActive ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                          color: isActive
+                              ? const Color(0xFF2563EB)
+                              : const Color(0xFF64748B),
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -116,8 +154,11 @@ class MainShellScreen extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                          color: isActive ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                          fontWeight:
+                              isActive ? FontWeight.w700 : FontWeight.w500,
+                          color: isActive
+                              ? const Color(0xFF2563EB)
+                              : const Color(0xFF64748B),
                         ),
                       ),
                     ],

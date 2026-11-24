@@ -31,7 +31,7 @@ class ApiLoggingInterceptor extends Interceptor {
     this.enabled = true,
     void Function(String message)? logPrint,
     this.forceEnableForTesting = false,
-    this.maxPayloadLength = 20000,
+    this.maxPayloadLength = 2048,
   }) : logPrint = logPrint ?? debugPrint;
 
   /// Determines if logging should execute.
@@ -218,6 +218,11 @@ class ApiLoggingInterceptor extends Interceptor {
     }
 
     if (data is List) {
+      if (data.length > 5) {
+        final preview = data.take(5).map((item) => sanitizeData(item)).toList();
+        preview.add('... [${data.length - 5} more items, total: ${data.length}]');
+        return preview;
+      }
       return data.map((item) => sanitizeData(item)).toList();
     }
 
@@ -301,8 +306,13 @@ class ApiLoggingInterceptor extends Interceptor {
         buffer.writeln('│ Query Parameters: $sanitizedQueryParams');
       }
       buffer.writeln('│ Body:');
-      for (final line in body.split('\n')) {
+      final lines = body.split('\n');
+      const maxLines = 30;
+      for (final line in lines.take(maxLines)) {
         buffer.writeln('│   $line');
+      }
+      if (lines.length > maxLines) {
+        buffer.writeln('│   ... [${lines.length - maxLines} lines truncated for UI performance]');
       }
       buffer.write('└── [END HTTP Request]');
 
@@ -338,8 +348,13 @@ class ApiLoggingInterceptor extends Interceptor {
       buffer.writeln(
           '┌── [HTTP Response] $statusCode $statusMessage ($duration) $method $url');
       buffer.writeln('│ Body:');
-      for (final line in body.split('\n')) {
+      final lines = body.split('\n');
+      const maxLines = 30;
+      for (final line in lines.take(maxLines)) {
         buffer.writeln('│   $line');
+      }
+      if (lines.length > maxLines) {
+        buffer.writeln('│   ... [${lines.length - maxLines} lines truncated for UI performance]');
       }
       buffer.write('└── [END HTTP Response]');
 
@@ -379,8 +394,13 @@ class ApiLoggingInterceptor extends Interceptor {
       if (err.response?.data != null) {
         final body = formatPayload(err.response!.data);
         buffer.writeln('│ Response Body:');
-        for (final line in body.split('\n')) {
+        final lines = body.split('\n');
+        const maxLines = 30;
+        for (final line in lines.take(maxLines)) {
           buffer.writeln('│   $line');
+        }
+        if (lines.length > maxLines) {
+          buffer.writeln('│   ... [${lines.length - maxLines} lines truncated for UI performance]');
         }
       }
       buffer.write('└── [END HTTP Error]');
