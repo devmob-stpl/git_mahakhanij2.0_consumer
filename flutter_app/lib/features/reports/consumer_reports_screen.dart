@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
+import '../../domain/report_models.dart';
 import '../../shared/widgets/app_scaffold.dart';
 import '../../providers/consumer_report_provider.dart';
 import '../../providers/session_provider.dart';
@@ -251,6 +252,78 @@ class _ConsumerReportsScreenState extends ConsumerState<ConsumerReportsScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
+
+                    // DigiTP List Section (Below Breakdown Card)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          loc.digiTpList,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.neutral600,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary50,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.primary100),
+                          ),
+                          child: Text(
+                            '${reportData.invoiceDetails.length}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    if (reportData.invoiceDetails.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              const Icon(Icons.description_outlined, size: 36, color: AppColors.neutral400),
+                              const SizedBox(height: 8),
+                              Text(
+                                loc.noDigiTpInvoicesFound,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.neutral700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      ListView.separated(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: reportData.invoiceDetails.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final invoice = reportData.invoiceDetails[index];
+                          return _buildInvoiceCard(invoice, reportData, loc);
+                        },
+                      ),
+                    const SizedBox(height: 24),
                   ],
                 );
               },
@@ -417,6 +490,231 @@ class _ConsumerReportsScreenState extends ConsumerState<ConsumerReportsScreen> {
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInvoiceCard(
+    ConsumerInvoiceDetail invoice,
+    ConsumerReportData reportData,
+    AppLocalizations loc,
+  ) {
+    // Resolve mineral unit from material-wise summary if available
+    String unit = 'Brass';
+    final matchingMaterial = reportData.materialWiseData.where(
+      (m) => m.materialId == invoice.materialId,
+    );
+    if (matchingMaterial.isNotEmpty &&
+        matchingMaterial.first.materialUnit != null &&
+        matchingMaterial.first.materialUnit!.trim().isNotEmpty) {
+      unit = matchingMaterial.first.materialUnit!.trim();
+    }
+    final localizedUnit = UnitLocalizer.localize(unit, loc.localeName);
+
+    final vehicleParts = <String>[];
+    if (invoice.vehicleNo.isNotEmpty) {
+      vehicleParts.add(invoice.vehicleNo);
+    }
+    if (invoice.driverName.isNotEmpty) {
+      vehicleParts.add(invoice.driverMobNo.isNotEmpty
+          ? '${invoice.driverName} (${invoice.driverMobNo})'
+          : invoice.driverName);
+    }
+    final vehicleDriverStr = vehicleParts.join(' • ');
+
+    final invoiceStr = invoice.invoiceNo.toString().startsWith('DTP-')
+        ? invoice.invoiceNo.toString()
+        : 'DTP-${invoice.invoiceNo}';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. Top row: DigiTP No & Delivered Status Pill
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.assignment_turned_in_outlined,
+                      size: 18,
+                      color: Color(0xFF2563EB),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text.rich(
+                    TextSpan(
+                      text: '${loc.digiTpNo}: ',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF2563EB),
+                      ),
+                      children: [
+                        TextSpan(
+                          text: invoiceStr,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCFCE7),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  'Delivered',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF15803D),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // 2. Destination
+          Text(
+            invoice.destination.isNotEmpty ? invoice.destination : 'N/A',
+            style: const TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+
+          // 3. Subtitle (Vehicle & Driver Info)
+          if (vehicleDriverStr.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              vehicleDriverStr,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF64748B),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+
+          // 4. Mineral & Quantity Capsule
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    text: 'Mineral: ',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: invoice.material,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text.rich(
+                  TextSpan(
+                    text: 'Quantity: ',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: '${NumberFormat('#,##0.##').format(invoice.quantity)} $localizedUnit',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // 5. From (Source Quarry / Plot Name)
+          Row(
+            children: [
+              const Icon(
+                Icons.storefront_outlined,
+                size: 16,
+                color: Color(0xFF64748B),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    text: 'From: ',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: invoice.plotName.isNotEmpty ? invoice.plotName : 'N/A',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
         ],
       ),

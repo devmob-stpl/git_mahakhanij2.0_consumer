@@ -36,7 +36,7 @@ final consumerDigiTpListProvider = FutureProvider.family<ConsumerDigiTpApiRespon
     }
   }
 
-  final consumerId = (resolvedConsumerId != null && resolvedConsumerId > 0) ? resolvedConsumerId : 412;
+  final consumerId = (resolvedConsumerId != null && resolvedConsumerId > 0) ? resolvedConsumerId : 0;
 
   return repo.getConsumerDigiTpList(consumerId: consumerId, status: status);
 });

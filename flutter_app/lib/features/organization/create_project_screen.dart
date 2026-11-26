@@ -29,43 +29,7 @@ const List<Map<String, String>> kGovtDepartments = [
   {'value': 'OTHER', 'label': 'Other Government Department'},
 ];
 
-const Map<String, List<String>> kUrbanCitiesByDistrict = {
-  'Pune': ['Pune City (PMC)', 'Pimpri-Chinchwad (PCMC)', 'Hinjawadi IT Corridor', 'Pune Cantonment', 'Khadki', 'Baramati Urban'],
-  'Mumbai City': ['Mumbai City', 'Colaba', 'Nariman Point', 'Dadar', 'Worli', 'Fort'],
-  'Mumbai Suburban': ['Mumbai Suburban', 'Andheri', 'Bandra', 'Kurla', 'Borivali', 'Malad', 'Powai'],
-  'Thane': ['Thane City (TMC)', 'Navi Mumbai (NMMC)', 'Kalyan-Dombivli (KDMC)', 'Mira-Bhayandar', 'Ulhasnagar', 'Bhiwandi'],
-  'Nagpur': ['Nagpur City (NMC)', 'Kamptee Urban', 'Hingna Industrial Hub', 'Nagpur West Urban', 'Katol Urban'],
-  'Nashik': ['Nashik City (NMC)', 'Deolali Cantonment', 'Malegaon Urban', 'Sinnar Industrial Area', 'Ozar Urban'],
-  'Chhatrapati Sambhajinagar': ['Chhatrapati Sambhajinagar City (CSMC)', 'Waluj MIDC Area', 'Shendra Industrial Town', 'Paithan Urban'],
-  'Ahilyanagar': ['Ahilyanagar City (AMC)', 'Shirdi Urban Area', 'Sangamner City', 'Kopargaon Urban'],
-};
 
-const List<String> kDefaultUrbanCities = [
-  'City Municipal Corporation',
-  'Industrial Town / MIDC Hub',
-  'Cantonment / Smart City Zone',
-  'Suburban Town Council',
-];
-
-const Map<String, List<String>> kTalukasByDistrict = {
-  'Pune': ['Haveli', 'Maval', 'Mulshi', 'Shirur', 'Khed', 'Baramati', 'Daund', 'Purandar'],
-  'Mumbai City': ['Mumbai City'],
-  'Mumbai Suburban': ['Andheri', 'Borivali', 'Kurla'],
-  'Thane': ['Thane', 'Kalyan', 'Bhiwandi', 'Ulhasnagar', 'Ambernath'],
-  'Nagpur': ['Nagpur Urban', 'Nagpur Rural', 'Kamptee', 'Hingna', 'Katol'],
-  'Nashik': ['Nashik', 'Sinnar', 'Niphad', 'Dindori', 'Malegaon'],
-  'Chhatrapati Sambhajinagar': ['Chhatrapati Sambhajinagar', 'Paithan', 'Gangapur', 'Vaijapur'],
-  'Ahilyanagar': ['Nagar', 'Rahata', 'Sangamner', 'Kopargaon', 'Shrirampur'],
-};
-
-const Map<String, List<String>> kVillagesByTaluka = {
-  'Haveli': ['Wagholi', 'Kesnand', 'Loni Kalbhor', 'Uruli Kanchan', 'Manjari', 'Shivane'],
-  'Maval': ['Talegaon Dabhade', 'Lonavala Rural', 'Kamshet', 'Vadgaon Maval'],
-  'Mulshi': ['Pirangut', 'Paud', 'Hinjawadi Gram Panchayat', 'Lavale'],
-  'Khed': ['Chakan', 'Rajgurunagar', 'Alandi Rural', 'Mahalunge'],
-  'Nagar': ['Vilad', 'Bhalawani', 'Kedgaon Gram Panchayat', 'Nimbodi'],
-  'Rahata': ['Shirdi Rural', 'Sakori', 'Pimplas', 'Babhaleshwar'],
-};
 
 class CreateProjectScreen extends ConsumerStatefulWidget {
   const CreateProjectScreen({super.key});
@@ -83,7 +47,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
   final _pincodeController = TextEditingController(text: '411001');
 
   String _projectType = 'PRIVATE'; // 'PRIVATE' | 'GOVERNMENT'
-  String _department = 'Public Works Department (PWD)';
+  String _department = '';
   String _category = 'RURAL'; // 'URBAN' | 'RURAL'
   String _district = '';
   String _taluka = '';
@@ -151,24 +115,34 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
     final consumerProjectRepo = ref.read(consumerProjectRepositoryProvider);
     final user = ref.read(sessionProvider).currentUser;
 
-    final userId = user?.id != null ? (int.tryParse(user!.id) ?? 44434) : 44434;
+    final userId = user?.id != null ? (int.tryParse(user!.id) ?? 0) : 0;
 
-    final bool isTown = _category == 'URBAN';
+    final bool isGovt = _projectType == 'GOVERNMENT';
     final Map<String, dynamic> payload = {
       'id': 0,
+      'departmentId': 0,
       'projectCode': _workOrderNoController.text.trim(),
       'projectName': _nameController.text.trim(),
       'projectAddress': _line1Controller.text.trim(),
+      'contractorName': '',
+      'contractorMobileNo': '',
       'latitude': _latitude ?? 0.0,
       'longitude': _longitude ?? 0.0,
-      'stateId': 1,
-      'divisionId': 0,
+      'createdBy': userId,
+      'projectLocation': _line1Controller.text.trim(),
+      'estimatedQuantityInTon': 0,
+      'projectType': isGovt ? 1 : 0,
+      'isDepartmentProject': isGovt,
+      'flag': 'I',
       'districtId': _districtId ?? 0,
       'talukaId': _talukaId ?? 0,
       'censusId': _censusId ?? 0,
-      'projectType': _projectType == 'GOVERNMENT' ? 1 : 0,
-      'isTown': isTown,
-      'consumerId': userId,
+      'office_DeptId': 0,
+      'categoryId': 0,
+      'consumerId': user?.consumerId ?? 0,
+      'gutNo': '',
+      'workOrderNo': _workOrderNoController.text.trim(),
+      'insertDocuments': <Map<String, dynamic>>[],
     };
 
 
@@ -325,7 +299,6 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
               ),
             ),
             const SizedBox(height: 12),
-
             // Form Container
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 0),
@@ -435,7 +408,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                           const Text('Department *', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.ink)),
                           const SizedBox(height: 6),
                           DropdownButtonFormField<String>(
-                            value: _department,
+                            initialValue: _department,
                             isExpanded: true,
                             decoration: const InputDecoration(
                               contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -517,11 +490,13 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Site Address with Location Map Pin Icon
+                  // Site Address with Location Map Pin Icon (Read-only, dynamically populated via Map Pin)
                   AppTextField(
                     label: 'Site address / Landmark *',
                     controller: _line1Controller,
-                    hint: 'Plot No., Survey No., corridor chainage or street address',
+                    readOnly: true,
+                    helperText: 'Auto-fetched for map pin coordinates (read-only).',
+                    hint: 'Select on Google Maps to fetch address',
                     suffixIcon: IconButton(
                       icon: const Icon(Icons.map_outlined, color: AppColors.primary700, size: 22),
                       tooltip: 'Select on Google Maps',
@@ -543,6 +518,10 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                             _longitude = result.longitude;
                             _line1Controller.text = result.address;
                           });
+                          final pinMatch = RegExp(r'\b(4\d{5})\b').firstMatch(result.address);
+                          if (pinMatch != null && _pincodeController.text.trim().isEmpty) {
+                            _pincodeController.text = pinMatch.group(1)!;
+                          }
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text('Coordinates selected: (${result.latitude.toStringAsFixed(5)}, ${result.longitude.toStringAsFixed(5)})'),

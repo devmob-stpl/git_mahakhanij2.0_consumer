@@ -16,25 +16,39 @@ class MainShellScreen extends ConsumerStatefulWidget {
 
 class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   DateTime _lastTapTime = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _isSwitching = false;
 
   void _onTabTapped(int branchIndex) {
-    // Repeated taps on the active tab should be ignored to avoid redundant router rebuilds
+    // 1. Repeated taps on the active tab should be ignored to avoid redundant router rebuilds
     if (widget.navigationShell.currentIndex == branchIndex) {
       return;
     }
 
+    // 2. Drop tap if a previous branch transition is still being processed
+    if (_isSwitching) {
+      return;
+    }
+
     final now = DateTime.now();
-    // Debounce rapid tab switches (within 400ms) to prevent UI thread lockups and ANRs
+    // 3. Debounce rapid tab switches (within 400ms) to prevent UI thread lockups and ANRs
     if (now.difference(_lastTapTime).inMilliseconds < 400) {
       return;
     }
     _lastTapTime = now;
+    _isSwitching = true;
 
     // Switch branches cleanly without resetting state or re-firing network requests
     widget.navigationShell.goBranch(
       branchIndex,
       initialLocation: false,
     );
+
+    // Release switching lock once the destination branch frame has rendered
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _isSwitching = false;
+      }
+    });
   }
 
   @override

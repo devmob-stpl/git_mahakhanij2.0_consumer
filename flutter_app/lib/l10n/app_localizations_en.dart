@@ -568,6 +568,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get villageRuralHint => 'Select Village';
 
   @override
+  String get searchStateHint => 'Search State...';
+
+  @override
+  String get searchDistrictHint => 'Search District...';
+
+  @override
+  String get searchTalukaHint => 'Search Taluka...';
+
+  @override
+  String get searchCityHint => 'Search City...';
+
+  @override
+  String get searchVillageHint => 'Search Village...';
+
+  @override
+  String get noMatchesFound => 'No matches found for';
+
+  @override
+  String get tryDifferentKeywords => 'Try searching with different keywords';
+
+  @override
   String get addressLabel => 'Address (House / Flat / Street / Area)';
 
   @override
@@ -721,6 +742,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get units => 'Units';
+
+  @override
+  String get digiTpList => 'DIGITP LIST';
+
+  @override
+  String get noDigiTpInvoicesFound =>
+      'No DigiTP passes found for the selected period.';
 
   @override
   String get notReceived => 'Not Received';

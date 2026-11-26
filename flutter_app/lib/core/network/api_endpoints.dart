@@ -132,19 +132,30 @@ class ApiEndpoints {
   static String get me => '$baseUrl/users/me';
 
   // Organizations & Projects
-  static String get saveConsumerProject => '$mineralProjectBaseUrl/mineral-project/sand-policy-Login/Save-Consumer-Project';
+  static String get saveConsumerProject => '$mineralMappingBaseUrl/mineral-mapping/consumer-project/save-update-consumer-project1';
   static String get saveUpdateConsumerProject => saveConsumerProject;
 
-  static String get getConsumerProjects => '$mineralMappingBaseUrl/mineral-mapping/consumer-project/get-Nsp-project-details';
+  static String get getConsumerProject1 =>
+      '$mineralMappingBaseUrl/mineral-mapping/consumer-project/get-consumer-project1';
+
+
+
   static String getConsumerProjectsUrl({
     required int userId,
-    int organizationId = 0,
-    int departmentId = 0,
-    String search = '',
-    int noPage = 1,
-    int rowsPerPage = 50,
+    int? id
+  }) {
+    if (id != null && id > 0) {
+      return '$getConsumerProject1?Id=$id&ConsumerId=$userId';
+    }
+    return '$getConsumerProject1?ConsumerId=$userId';
+  }
+
+  static String getConsumerProjectByIdUrl({
+    required int userId,
+    required int projectId,
   }) =>
-      '$getConsumerProjects?UserId=$userId&OrganizationId=$organizationId&DepartmentId=$departmentId&Search=$search&NoPage=$noPage&RowsPerPage=$rowsPerPage';
+      '$getConsumerProject1?Id=$projectId&ConsumerId=$userId';
+
 
   static String get organizations => '$baseUrl/organizations';
   static String organizationById(String id) => '$baseUrl/organizations/$id';
@@ -203,6 +214,6 @@ class ApiEndpoints {
   static String get consumerPlots => '$mineralProjectBaseUrl/mineral-project/sand-policy-Login/consumer-plots';
   static String getConsumerPlotsUrl(int consumerId) => '$consumerPlots?consumerId=$consumerId';
   
-  static String get consumerInvoiceReport => '$mineralProjectBaseUrl/mineral-project/sand-policy-Login/consumer-invoice-report';
+  static String get consumerInvoiceReport => '$mineralProjectBaseUrl/mineral-project/sand-policy-Login/consumer-invoice-report_v1';
 }
 

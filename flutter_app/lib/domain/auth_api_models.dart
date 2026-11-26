@@ -114,6 +114,7 @@ class LoginResponseData {
   final bool isAadharVerified;
   final int isCompulsoryVerification;
   final bool isPanVerified;
+  final int consumerType;
 
   const LoginResponseData({
     required this.app,
@@ -125,6 +126,7 @@ class LoginResponseData {
     required this.isAadharVerified,
     required this.isCompulsoryVerification,
     required this.isPanVerified,
+    required this.consumerType,
   });
 
   factory LoginResponseData.fromJson(Map<String, dynamic> json) {
@@ -138,6 +140,7 @@ class LoginResponseData {
       isAadharVerified: json['isAadharVerified'] == true || json['isAadharVerified']?.toString().toLowerCase() == 'true',
       isCompulsoryVerification: json['isCompulsoryVerification'] is int ? json['isCompulsoryVerification'] as int : int.tryParse(json['isCompulsoryVerification']?.toString() ?? '') ?? 0,
       isPanVerified: json['isPanVerified'] == true || json['isPanVerified']?.toString().toLowerCase() == 'true',
+      consumerType: json['consumerType'] is int ? json['consumerType'] as int : int.tryParse(json['consumerType']?.toString() ?? '') ?? 0,
     );
   }
 
@@ -151,6 +154,7 @@ class LoginResponseData {
     'isAadharVerified': isAadharVerified,
     'isCompulsoryVerification': isCompulsoryVerification,
     'isPanVerified': isPanVerified,
+    'consumerType': consumerType,
   };
 }
 

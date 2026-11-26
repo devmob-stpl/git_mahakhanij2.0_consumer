@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../providers/consumer_dashboard_count_provider.dart';
+import '../../../providers/consumer_digitp_provider.dart';
+import '../../../providers/consumer_projects_provider.dart';
 import '../../../providers/session_provider.dart';
 import '../../../shared/widgets/digitp_modal.dart';
 import 'home_header.dart';
@@ -13,47 +16,45 @@ class OrganizationDashboard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(sessionProvider).currentUser;
-    final userName = user?.fullName ?? 'Rohit Sanghavi';
+    final userName = (user?.fullName != null && user!.fullName.trim().isNotEmpty)
+        ? user.fullName
+        : 'Organization';
 
-    final deliveries = [
-      DeliveryItemSummary(
-        id: 'del-org-1',
-        code: 'DTP-2024-8842',
-        digiTpNumber: 'DTP-2024-8842',
-        vehicleNo: 'MH40CT2800',
-        purchasedFrom: 'Shree Ganesh Stone Quarry',
-        status: 'IN_TRANSIT',
-        destination: 'NH-48 Road Widening Site',
-        mineralName: 'Basalt Stone',
-        quantity: '500 Brass',
-        onTrackVehicle: () => context.push('/deliveries/MH40CT2800/live-tracking?vehicleNo=MH40CT2800'),
-      ),
-      DeliveryItemSummary(
-        id: 'del-org-2',
-        code: 'DTP-2024-7931',
-        digiTpNumber: 'DTP-2024-7931',
-        vehicleNo: 'MH12AB1112',
-        purchasedFrom: 'Krishna River Sand Depo',
-        status: 'PASS_ISSUED',
-        destination: 'Coastal Highway Bridge Site',
-        mineralName: 'River Sand',
-        quantity: '200 Brass',
-        onViewDigiTp: () => showDigiTpPassModal(context, digiTpNumber: 'DTP-2024-7931', vehicleNumber: 'MH12AB1112'),
-      ),
-      DeliveryItemSummary(
-        id: 'del-org-3',
-        code: 'DTP-2024-6420',
-        digiTpNumber: 'DTP-2024-6420',
-        vehicleNo: 'MH15BN4402',
-        purchasedFrom: 'Sahyadri Aggregate Hub',
-        status: 'RECEIVED',
-        destination: 'NH-48 Road Widening Site',
-        mineralName: 'Stone Aggregate',
-        quantity: '150 Brass',
-        onViewDigiTp: () => showDigiTpPassModal(context, digiTpNumber: 'DTP-2024-6420', vehicleNumber: 'MH15BN4402'),
-      ),
-    ];
+    final projectsState = ref.watch(consumerProjectsProvider);
+    final dashboardCountAsync = ref.watch(consumerDashboardCountProvider);
+    final allDigiTpAsync = ref.watch(consumerDigiTpListProvider(0));
 
+    final countData = dashboardCountAsync.valueOrNull?.responseData;
+    final inTransitCount = countData?.inTransitCount ?? 0;
+    final allItems = allDigiTpAsync.valueOrNull?.items ?? [];
+    final totalDigiTpCount = countData?.totalCount ?? allItems.length;
+    final projectsCount = projectsState.projects.length;
+
+    // Convert live items to DeliveryItemSummary for recent deliveries
+    final List<DeliveryItemSummary> deliveries = [];
+    for (final item in allItems) {
+      final isDelivered = (item.invoiceStatusId == 3) ||
+          (item.invoiceStatus?.toLowerCase() == 'delivered');
+      deliveries.add(
+        DeliveryItemSummary(
+          id: item.invoiceNo,
+          code: item.invoiceNo,
+          digiTpNumber: item.invoiceNo,
+          vehicleNo: item.vehicleNo,
+          purchasedFrom: item.plotName ?? item.ownerName ?? '-',
+          status: item.invoiceStatus ?? '-',
+          destination: item.destination ?? '-',
+          mineralName: item.materialType ?? '-',
+          quantity: '${item.quantity ?? 0} ${item.mineralUnit ?? '-'}',
+          rawItem: item,
+          onTrackVehicle: isDelivered
+              ? null
+              : () => context.push(
+                  '/deliveries/${item.invoiceNo}/live-tracking?vehicleNo=${item.vehicleNo ?? item.invoiceNo}'),
+          onViewDigiTp: () => showDigiTpPassModal(context, item: item),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -61,14 +62,21 @@ class OrganizationDashboard extends ConsumerWidget {
         children: [
           HomeHeader(
             userName: userName,
-            notificationCount: 3,
+            notificationCount: inTransitCount > 0 ? inTransitCount : 0,
             onNotificationClick: () => _showAttentionSheet(context),
           ),
           Expanded(
             child: RefreshIndicator(
               color: AppColors.primary700,
               onRefresh: () async {
-                await Future.delayed(const Duration(milliseconds: 800));
+                ref.invalidate(consumerDashboardCountProvider);
+                ref.invalidate(consumerDigiTpListProvider(0));
+                ref.invalidate(consumerProjectsProvider);
+                await Future.wait([
+                  ref.refresh(consumerDashboardCountProvider.future),
+                  ref.refresh(consumerDigiTpListProvider(0).future),
+                  ref.read(consumerProjectsProvider.notifier).refresh(),
+                ]);
               },
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -88,7 +96,7 @@ class OrganizationDashboard extends ConsumerWidget {
                     children: [
                       // Projects
                       _buildStatCard(
-                        count: '03',
+                        count: projectsCount.toString().padLeft(2, '0'),
                         label: 'Projects',
                         bgColor: const Color(0xFFEEF5FD),
                         borderColor: const Color(0xFFD6E5F8),
@@ -97,7 +105,7 @@ class OrganizationDashboard extends ConsumerWidget {
                       ),
                       // Pending Application
                       _buildStatCard(
-                        count: '01',
+                        count: '00',
                         label: 'Pending\nApplication',
                         bgColor: const Color(0xFFFEF9E7),
                         borderColor: const Color(0xFFFCE8B2),
@@ -106,7 +114,7 @@ class OrganizationDashboard extends ConsumerWidget {
                       ),
                       // Pending Demand note
                       _buildStatCard(
-                        count: '01',
+                        count: '00',
                         label: 'Pending\nDemand note',
                         bgColor: const Color(0xFFFDE8E8),
                         borderColor: const Color(0xFFFBCACA),
@@ -115,7 +123,7 @@ class OrganizationDashboard extends ConsumerWidget {
                       ),
                       // DigiTP Created
                       _buildStatCard(
-                        count: '03',
+                        count: totalDigiTpCount.toString().padLeft(2, '0'),
                         label: 'DigiTP Created',
                         bgColor: const Color(0xFFEEF5FD),
                         borderColor: const Color(0xFFD6E5F8),
@@ -124,16 +132,16 @@ class OrganizationDashboard extends ConsumerWidget {
                       ),
                       // In Transit
                       _buildStatCard(
-                        count: '01',
+                        count: inTransitCount.toString().padLeft(2, '0'),
                         label: 'In Transit',
                         bgColor: const Color(0xFFF7F0FD),
                         borderColor: const Color(0xFFEBD9FB),
                         textColor: const Color(0xFF7E22CE),
-                        onTap: () => context.push('/deliveries/del-001/live-tracking'),
+                        onTap: () => context.push('/deliveries/in-transit'),
                       ),
                       // Permits
                       _buildStatCard(
-                        count: '02',
+                        count: '00',
                         label: 'Permits',
                         bgColor: const Color(0xFFF7F0FD),
                         borderColor: const Color(0xFFEBD9FB),
@@ -158,10 +166,10 @@ class OrganizationDashboard extends ConsumerWidget {
 
                   // Quick Services Box (White card with 7 actions across 4 columns)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 20),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: const Color(0xFFE5E7EB)),
                       boxShadow: const [
                         BoxShadow(
@@ -170,99 +178,70 @@ class OrganizationDashboard extends ConsumerWidget {
                           offset: Offset(0, 1),
                         ),
                       ],
-
                     ),
                     child: Column(
                       children: [
-                        // Row 1: Core Projects & Permits
+                        // Row 1: Register Project, Apply for Permits, Find Mineral Places, Register Supervisor
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildQuickServiceItem(
-                              icon: Icons.create_new_folder_outlined,
-                              title: 'Projects &\nPackages',
-                              onTap: () => context.go('/organization/projects'),
+                            Expanded(
+                              child: _buildQuickServiceItem(
+                                icon: Icons.create_new_folder_outlined,
+                                title: 'Register\nProject',
+                                onTap: () => context.push('/organization/projects/create'),
+                              ),
                             ),
-                            _buildQuickServiceItem(
-                              icon: Icons.description_outlined,
-                              title: 'Apply for\nPermits',
-                              onTap: () => context.push('/excavation/new'),
+                            Expanded(
+                              child: _buildQuickServiceItem(
+                                icon: Icons.description_outlined,
+                                title: 'Apply for\nPermits',
+                                onTap: () => context.push('/excavation/new'),
+                              ),
                             ),
-                            _buildQuickServiceItem(
-                              icon: Icons.person_add_alt_1_outlined,
-                              title: 'Manage\nSupervisors',
-                              onTap: () => context.push('/organization/supervisors'),
+                            Expanded(
+                              child: _buildQuickServiceItem(
+                                icon: Icons.search,
+                                title: 'Find Mineral\nPlaces',
+                                onTap: () => context.push('/minerals/stock-points'),
+                              ),
+                            ),
+                            Expanded(
+                              child: _buildQuickServiceItem(
+                                icon: Icons.person_add_alt_outlined,
+                                title: 'Register\nSupervisor',
+                                onTap: () => context.push('/organization/supervisors/create'),
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-                        // Row 2: Operations & Transit
+                        const SizedBox(height: 20),
+                        // Row 2: Track Vehicle, Scan QR to Receive, Demand Notes + 1 empty spacer column
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildQuickServiceItem(
-                              icon: Icons.local_shipping_outlined,
-                              title: 'Track\nVehicle',
-                              onTap: () => context.push('/deliveries/in-transit'),
+                            Expanded(
+                              child: _buildQuickServiceItem(
+                                icon: Icons.local_shipping_outlined,
+                                title: 'Track Vehicle',
+                                onTap: () => context.push('/deliveries/in-transit'),
+                              ),
                             ),
-                            _buildQuickServiceItem(
-                              icon: Icons.qr_code_2,
-                              title: 'Receive\nMaterial',
-                              onTap: () => context.push('/receive'),
+                            Expanded(
+                              child: _buildQuickServiceItem(
+                                icon: Icons.qr_code_scanner,
+                                title: 'Scan QR to\nReceive',
+                                onTap: () => context.push('/receiving/scan'),
+                              ),
                             ),
-                            _buildQuickServiceItem(
-                              icon: Icons.chat_bubble_outline,
-                              title: 'Mineral\nEnquiries',
-                              onTap: () => context.push('/enquiries'),
+                            Expanded(
+                              child: _buildQuickServiceItem(
+                                icon: Icons.access_time_outlined,
+                                title: 'Demand\nNotes',
+                                onTap: () => context.push('/excavation'),
+                              ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        // Row 3: Minerals & Procurement
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildQuickServiceItem(
-                              icon: Icons.travel_explore_outlined,
-                              title: 'Stock Points\n& Depots',
-                              onTap: () => context.push('/minerals/stock-points'),
-                            ),
-                            _buildQuickServiceItem(
-                              icon: Icons.category_outlined,
-                              title: 'Mineral\nCatalog',
-                              onTap: () => context.push('/minerals'),
-                            ),
-                            _buildQuickServiceItem(
-                              icon: Icons.receipt_long_outlined,
-                              title: 'Purchase\nOrders',
-                              onTap: () => context.push('/orders'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        // Row 4: Site Inventory & Transfers
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildQuickServiceItem(
-                              icon: Icons.inventory_2_outlined,
-                              title: 'Site\nInventory',
-                              onTap: () => context.push('/inventory'),
-                            ),
-                            _buildQuickServiceItem(
-                              icon: Icons.swap_horiz_outlined,
-                              title: 'Material\nTransfers',
-                              onTap: () => context.push('/transfers'),
-                            ),
-                            _buildQuickServiceItem(
-                              icon: Icons.domain_add_outlined,
-                              title: 'Register\nProject Site',
-                              onTap: () => context.push('/consumer/projects/register'),
-                            ),
+                            const Expanded(child: SizedBox()),
                           ],
                         ),
                       ],
@@ -305,15 +284,46 @@ class OrganizationDashboard extends ConsumerWidget {
                   const SizedBox(height: 10),
 
                   // Recent Deliveries Cards
-                  ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: deliveries.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      return DeliverySummaryCardWidget(item: deliveries[index]);
-                    },
-                  ),
+                  if (deliveries.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
+                      ),
+                      child: const Column(
+                        children: [
+                          Icon(Icons.inbox_outlined, size: 36, color: Color(0xFF9CA3AF)),
+                          SizedBox(height: 8),
+                          Text(
+                            'No recent deliveries',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF4B5563),
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Minor mineral deliveries will appear here once passes are issued.',
+                            style: TextStyle(fontSize: 12, color: Color(0xFF9CA3AF)),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: deliveries.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        return DeliverySummaryCardWidget(item: deliveries[index]);
+                      },
+                    ),
                   const SizedBox(height: 24),
                 ],
               ),
@@ -382,9 +392,10 @@ class OrganizationDashboard extends ConsumerWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        width: 70,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: 48,
@@ -395,15 +406,17 @@ class OrganizationDashboard extends ConsumerWidget {
               ),
               child: Icon(icon, color: const Color(0xFF2563EB), size: 22),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               title,
               textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 10.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF404040),
-                height: 1.2,
+                color: Color(0xFF334155),
+                height: 1.25,
               ),
             ),
           ],

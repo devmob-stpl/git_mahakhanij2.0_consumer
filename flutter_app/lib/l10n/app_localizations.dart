@@ -1174,6 +1174,48 @@ abstract class AppLocalizations {
   /// **'Select Village'**
   String get villageRuralHint;
 
+  /// No description provided for @searchStateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search State...'**
+  String get searchStateHint;
+
+  /// No description provided for @searchDistrictHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search District...'**
+  String get searchDistrictHint;
+
+  /// No description provided for @searchTalukaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Taluka...'**
+  String get searchTalukaHint;
+
+  /// No description provided for @searchCityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search City...'**
+  String get searchCityHint;
+
+  /// No description provided for @searchVillageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Village...'**
+  String get searchVillageHint;
+
+  /// No description provided for @noMatchesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches found for'**
+  String get noMatchesFound;
+
+  /// No description provided for @tryDifferentKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'Try searching with different keywords'**
+  String get tryDifferentKeywords;
+
   /// No description provided for @addressLabel.
   ///
   /// In en, this message translates to:
@@ -1473,6 +1515,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Units'**
   String get units;
+
+  /// No description provided for @digiTpList.
+  ///
+  /// In en, this message translates to:
+  /// **'DIGITP LIST'**
+  String get digiTpList;
+
+  /// No description provided for @noDigiTpInvoicesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No DigiTP passes found for the selected period.'**
+  String get noDigiTpInvoicesFound;
 
   /// No description provided for @notReceived.
   ///

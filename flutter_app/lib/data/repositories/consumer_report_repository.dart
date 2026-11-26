@@ -90,16 +90,16 @@ class ConsumerReportRepositoryImpl implements ConsumerReportRepository {
     }
 
     try {
-      final data = {
-        "consumerId": consumerId,
-        "fromDate": fromDate,
-        "toDate": toDate,
-        "materialId": materialId,
-        "plotId": plotId,
+      final queryParams = {
+        "ConsumerId": consumerId,
+        "PlotId": plotId,
+        "MaterialId": materialId,
+        "FromDate": fromDate,
+        "ToDate": toDate,
       };
-      final response = await _dio.post(
+      final response = await _dio.get(
         ApiEndpoints.consumerInvoiceReport,
-        data: data,
+        queryParameters: queryParams,
       );
       final map = asResponseMap(response.data);
       if (map == null) {

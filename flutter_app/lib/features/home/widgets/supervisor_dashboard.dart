@@ -42,16 +42,19 @@ class SupervisorDashboard extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              user?.fullName ?? 'Field Supervisor',
+                              (user?.fullName != null && user!.fullName.isNotEmpty) ? user.fullName : 'Field Supervisor',
                               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.ink),
                             ),
-                            const AppBadge(label: 'SUP-4417', variant: AppBadgeVariant.primary),
+                            if (user?.id != null && user!.id.isNotEmpty)
+                              AppBadge(label: 'SUP-${user.id}', variant: AppBadgeVariant.primary),
                           ],
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Assigned: Package 02 - Viaduct Casting Yard',
-                          style: TextStyle(fontSize: 13, color: AppColors.inkSecondary),
+                        Text(
+                          user?.assignedPackageId != null && user!.assignedPackageId!.isNotEmpty
+                              ? 'Assigned: ${user.assignedPackageId}'
+                              : 'No active package assigned',
+                          style: const TextStyle(fontSize: 13, color: AppColors.inkSecondary),
                         ),
                         const SizedBox(height: 14),
                         AppButton(

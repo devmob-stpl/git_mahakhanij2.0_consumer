@@ -11,7 +11,6 @@ import '../../core/network/dio_client.dart';
 import '../../core/network/network_checker.dart';
 import '../../core/network/release_json.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import '../mock_db.dart';
 
 abstract class AuthRepository {
   Future<UserKeyApiResponse> sendVerificationCode(String mobileNumber);
@@ -47,16 +46,13 @@ abstract class AuthRepository {
 
 class AuthRepositoryImpl implements AuthRepository {
 
-  final MockDb _db;
   final FlutterSecureStorage _secureStorage;
   final Dio _dio;
 
   AuthRepositoryImpl({
-    MockDb? db,
     FlutterSecureStorage? secureStorage,
     Dio? dio,
-  })  : _db = db ?? MockDb(),
-        _secureStorage = secureStorage ?? const FlutterSecureStorage(),
+  })  : _secureStorage = secureStorage ?? const FlutterSecureStorage(),
         _dio = dio ??
             DioClient.createDio(
               options: BaseOptions(
@@ -277,12 +273,16 @@ class AuthRepositoryImpl implements AuthRepository {
             }
           }
 
+          final resolvedUserType = (loginData.consumerType == CONSUMER_TYPE_ORGANISATION || loginData.consumerType == CONSUMER_TYPE_INDIVIDUAL)
+              ? UserType.fromConsumerType(loginData.consumerType)
+              : (loginData.isConsumer ? UserType.normalConsumer : UserType.organization);
+
           _currentUser = User(
             id: loginData.userId.toString(),
             consumerId: resolvedConsumerId > 0 ? resolvedConsumerId : null,
             fullName: userData.name,
             mobileNumber: userData.mobileNo,
-            userType: loginData.isConsumer ? UserType.normalConsumer : UserType.organization,
+            userType: resolvedUserType,
             createdAt: DateTime.now().toIso8601String(),
             appId: extractedAppId,
           );
@@ -458,17 +458,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await saveSession(_currentUser!, otp);
       return _currentUser;
     }
-
-    // Fallback logic for mock users if API response is negative
-    try {
-      _currentUser = _db.users.firstWhere((u) => u.mobileNumber == mobileNumber);
-      await saveSession(_currentUser!, otp);
-      return _currentUser;
-    } catch (_) {
-      _currentUser = _db.users.first;
-      await saveSession(_currentUser!, otp);
-      return _currentUser;
-    }
+    return null;
   }
 
   @override
@@ -611,7 +601,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<List<User>> getAllUsersForPersonaSwitch() async {
-    return _db.users;
+    return const [];
   }
 
   @override

@@ -569,6 +569,27 @@ class AppLocalizationsHi extends AppLocalizations {
   String get villageRuralHint => 'गाँव चुनें';
 
   @override
+  String get searchStateHint => 'राज्य खोजें...';
+
+  @override
+  String get searchDistrictHint => 'जिला खोजें...';
+
+  @override
+  String get searchTalukaHint => 'तालुका खोजें...';
+
+  @override
+  String get searchCityHint => 'शहर खोजें...';
+
+  @override
+  String get searchVillageHint => 'गाँव खोजें...';
+
+  @override
+  String get noMatchesFound => 'कोई परिणाम नहीं मिला';
+
+  @override
+  String get tryDifferentKeywords => 'कृपया अलग शब्द से खोजें';
+
+  @override
   String get addressLabel => 'पता (घर / फ्लैट / सड़क / क्षेत्र)';
 
   @override
@@ -722,6 +743,13 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get units => 'युनिट्स';
+
+  @override
+  String get digiTpList => 'डिजीटीपी सूची';
+
+  @override
+  String get noDigiTpInvoicesFound =>
+      'चयनित अवधि के लिए कोई डिजीटीपी पास नहीं मिला।';
 
   @override
   String get notReceived => 'प्राप्त नहीं हुआ';

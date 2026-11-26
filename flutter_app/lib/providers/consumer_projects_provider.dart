@@ -40,11 +40,11 @@ class ConsumerProjectsNotifier extends StateNotifier<ConsumerProjectsState> {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final user = _ref.read(sessionProvider).currentUser;
-      final userId = user?.id != null ? int.tryParse(user!.id) ?? 44434 : 44434;
+      final consumerId = user?.consumerId ?? 0;
 
       final response = await _repository.getProjectDetails(
-        userId: userId,
-        search: search,
+        userId: consumerId,
+        id: 0,
       );
 
       if (response.isSuccess) {

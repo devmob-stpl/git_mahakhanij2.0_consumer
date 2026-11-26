@@ -93,6 +93,9 @@ class ConsumerProjectItem {
   final String aadharCardNo;
   final int isEditable;
   final String? gutNo;
+  final String? workOrderNo;
+  final int createdBy;
+  final String? flag;
   final int isCompleted;
   final int status;
   final String? remark;
@@ -100,102 +103,178 @@ class ConsumerProjectItem {
   final List<ConsumerProjectDocument> getDocument;
 
   const ConsumerProjectItem({
-    required this.rowNumber,
+    this.rowNumber = 0,
     required this.id,
-    required this.departmentId,
+    this.departmentId = 0,
     this.departmentName,
-    required this.organizationId,
+    this.organizationId = 0,
     this.organizationName,
-    required this.projectCode,
+    this.projectCode = '',
     required this.name,
-    required this.projectAddress,
-    required this.contractorName,
-    required this.contractorMobileNo,
-    required this.latitude,
-    required this.longitude,
-    required this.projectLocation,
-    required this.estimatedQuantityInTon,
-    required this.projectTypeId,
+    this.projectAddress = '',
+    this.contractorName = '',
+    this.contractorMobileNo = '',
+    this.latitude = 0.0,
+    this.longitude = 0.0,
+    this.projectLocation = '',
+    this.estimatedQuantityInTon = 0.0,
+    this.projectTypeId = 0,
     this.projectType,
-    required this.isDepartmentProject,
+    this.isDepartmentProject = false,
     this.departmentProject,
-    required this.stateId,
+    this.stateId = 0,
     this.state,
-    required this.divisionId,
+    this.divisionId = 0,
     this.division,
-    required this.districtId,
+    this.districtId = 0,
     this.district,
-    required this.talukaId,
+    this.talukaId = 0,
     this.taluka,
-    required this.censusId,
+    this.censusId = 0,
     this.village,
-    required this.officeId,
+    this.officeId = 0,
     this.officeName,
-    required this.categoryId,
+    this.categoryId = 0,
     this.projectCategory,
-    required this.consumerId,
+    this.consumerId = 0,
     this.consumerName,
-    required this.aadharCardNo,
-    required this.isEditable,
+    this.aadharCardNo = '',
+    this.isEditable = 0,
     this.gutNo,
-    required this.isCompleted,
-    required this.status,
+    this.workOrderNo,
+    this.createdBy = 0,
+    this.flag,
+    this.isCompleted = 0,
+    this.status = 0,
     this.remark,
-    required this.approvedQuantity,
-    required this.getDocument,
+    this.approvedQuantity = 0.0,
+    this.getDocument = const [],
   });
+
+  String get projectName => name;
 
   factory ConsumerProjectItem.fromJson(Map<String, dynamic> json) {
     List<ConsumerProjectDocument> docs = [];
-    if (json['getDocument'] != null && json['getDocument'] is List) {
-      docs = (json['getDocument'] as List)
-          .map((d) => ConsumerProjectDocument.fromJson(d as Map<String, dynamic>))
+    final rawDocs = json['insertDocuments'] ?? json['getDocument'];
+    if (rawDocs != null && rawDocs is List) {
+      docs = rawDocs
+          .whereType<Map<String, dynamic>>()
+          .map((d) => ConsumerProjectDocument.fromJson(d))
           .toList();
     }
 
+    // Determine projectTypeId and projectType string
+    int pTypeId = 0;
+    String? pType;
+    if (json['projectTypeId'] is int) {
+      pTypeId = json['projectTypeId'] as int;
+    } else if (json['projectTypeId'] != null) {
+      pTypeId = int.tryParse(json['projectTypeId'].toString()) ?? 0;
+    } else if (json['projectType'] is int) {
+      pTypeId = json['projectType'] as int;
+    } else if (json['projectType'] != null && int.tryParse(json['projectType'].toString()) != null) {
+      pTypeId = int.tryParse(json['projectType'].toString()) ?? 0;
+    }
+
+    if (json['projectType'] is String && int.tryParse(json['projectType'].toString()) == null) {
+      pType = json['projectType'] as String;
+    } else if (json['projectTypeName'] != null) {
+      pType = json['projectTypeName']?.toString();
+    } else if (pTypeId == 1) {
+      pType = 'Government';
+    } else if (pTypeId == 0 && (json.containsKey('projectType') || json.containsKey('projectTypeId'))) {
+      pType = 'Private';
+    }
+
     return ConsumerProjectItem(
-      rowNumber: json['rowNumber'] is int ? json['rowNumber'] as int : int.tryParse(json['rowNumber']?.toString() ?? '') ?? 0,
-      id: json['id'] is int ? json['id'] as int : int.tryParse(json['id']?.toString() ?? '') ?? 0,
-      departmentId: json['departmentId'] is int ? json['departmentId'] as int : int.tryParse(json['departmentId']?.toString() ?? '') ?? 0,
+      rowNumber: json['rowNumber'] is int
+          ? json['rowNumber'] as int
+          : int.tryParse(json['rowNumber']?.toString() ?? '') ?? 0,
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse(json['id']?.toString() ?? '') ?? 0,
+      departmentId: json['departmentId'] is int
+          ? json['departmentId'] as int
+          : int.tryParse(json['departmentId']?.toString() ?? '') ?? 0,
       departmentName: json['departmentName']?.toString(),
-      organizationId: json['organizationId'] is int ? json['organizationId'] as int : int.tryParse(json['organizationId']?.toString() ?? '') ?? 0,
+      organizationId: json['organizationId'] is int
+          ? json['organizationId'] as int
+          : int.tryParse(json['organizationId']?.toString() ?? '') ?? 0,
       organizationName: json['organizationName']?.toString(),
       projectCode: json['projectCode']?.toString() ?? '',
-      name: json['name']?.toString() ?? '',
+      name: json['projectName']?.toString() ?? json['name']?.toString() ?? '',
       projectAddress: json['projectAddress']?.toString() ?? '',
       contractorName: json['contractorName']?.toString() ?? '',
       contractorMobileNo: json['contractorMobileNo']?.toString() ?? '',
-      latitude: json['latitude'] is num ? (json['latitude'] as num).toDouble() : double.tryParse(json['latitude']?.toString() ?? '') ?? 0.0,
-      longitude: json['longitude'] is num ? (json['longitude'] as num).toDouble() : double.tryParse(json['longitude']?.toString() ?? '') ?? 0.0,
+      latitude: json['latitude'] is num
+          ? (json['latitude'] as num).toDouble()
+          : double.tryParse(json['latitude']?.toString() ?? '') ?? 0.0,
+      longitude: json['longitude'] is num
+          ? (json['longitude'] as num).toDouble()
+          : double.tryParse(json['longitude']?.toString() ?? '') ?? 0.0,
       projectLocation: json['projectLocation']?.toString() ?? '',
-      estimatedQuantityInTon: json['estimatedQuantityInTon'] is num ? (json['estimatedQuantityInTon'] as num).toDouble() : double.tryParse(json['estimatedQuantityInTon']?.toString() ?? '') ?? 0.0,
-      projectTypeId: json['projectTypeId'] is int ? json['projectTypeId'] as int : int.tryParse(json['projectTypeId']?.toString() ?? '') ?? 0,
-      projectType: json['projectType']?.toString(),
-      isDepartmentProject: json['isDepartmentProject'] == true || json['isDepartmentProject']?.toString().toLowerCase() == 'true',
+      estimatedQuantityInTon: json['estimatedQuantityInTon'] is num
+          ? (json['estimatedQuantityInTon'] as num).toDouble()
+          : double.tryParse(json['estimatedQuantityInTon']?.toString() ?? '') ?? 0.0,
+      projectTypeId: pTypeId,
+      projectType: pType,
+      isDepartmentProject: json['isDepartmentProject'] == true ||
+          json['isDepartmentProject']?.toString().toLowerCase() == 'true',
       departmentProject: json['departmentProject']?.toString(),
-      stateId: json['stateId'] is int ? json['stateId'] as int : int.tryParse(json['stateId']?.toString() ?? '') ?? 0,
+      stateId: json['stateId'] is int
+          ? json['stateId'] as int
+          : int.tryParse(json['stateId']?.toString() ?? '') ?? 0,
       state: json['state']?.toString(),
-      divisionId: json['divisionId'] is int ? json['divisionId'] as int : int.tryParse(json['divisionId']?.toString() ?? '') ?? 0,
+      divisionId: json['divisionId'] is int
+          ? json['divisionId'] as int
+          : int.tryParse(json['divisionId']?.toString() ?? '') ?? 0,
       division: json['division']?.toString(),
-      districtId: json['districtId'] is int ? json['districtId'] as int : int.tryParse(json['districtId']?.toString() ?? '') ?? 0,
+      districtId: json['districtId'] is int
+          ? json['districtId'] as int
+          : int.tryParse(json['districtId']?.toString() ?? '') ?? 0,
       district: json['district']?.toString(),
-      talukaId: json['talukaId'] is int ? json['talukaId'] as int : int.tryParse(json['talukaId']?.toString() ?? '') ?? 0,
+      talukaId: json['talukaId'] is int
+          ? json['talukaId'] as int
+          : int.tryParse(json['talukaId']?.toString() ?? '') ?? 0,
       taluka: json['taluka']?.toString(),
-      censusId: json['censusId'] is int ? json['censusId'] as int : int.tryParse(json['censusId']?.toString() ?? '') ?? 0,
+      censusId: json['censusId'] is int
+          ? json['censusId'] as int
+          : int.tryParse(json['censusId']?.toString() ?? '') ?? 0,
       village: json['village']?.toString(),
-      officeId: json['officeId'] is int ? json['officeId'] as int : int.tryParse(json['officeId']?.toString() ?? '') ?? 0,
+      officeId: json['officeId'] is int
+          ? json['officeId'] as int
+          : json['office_DeptId'] is int
+              ? json['office_DeptId'] as int
+              : int.tryParse(json['officeId']?.toString() ?? json['office_DeptId']?.toString() ?? '') ?? 0,
       officeName: json['officeName']?.toString(),
-      categoryId: json['categoryId'] is int ? json['categoryId'] as int : int.tryParse(json['categoryId']?.toString() ?? '') ?? 0,
+      categoryId: json['categoryId'] is int
+          ? json['categoryId'] as int
+          : int.tryParse(json['categoryId']?.toString() ?? '') ?? 0,
       projectCategory: json['projectCategory']?.toString(),
-      consumerId: json['consumerId'] is int ? json['consumerId'] as int : int.tryParse(json['consumerId']?.toString() ?? '') ?? 0,
+      consumerId: json['consumerId'] is int
+          ? json['consumerId'] as int
+          : int.tryParse(json['consumerId']?.toString() ?? '') ?? 0,
       consumerName: json['consumerName']?.toString(),
       aadharCardNo: json['aadharCardNo']?.toString() ?? '',
-      isEditable: json['isEditable'] is int ? json['isEditable'] as int : int.tryParse(json['isEditable']?.toString() ?? '') ?? 0,
+      isEditable: json['isEditable'] is int
+          ? json['isEditable'] as int
+          : int.tryParse(json['isEditable']?.toString() ?? '') ?? 0,
       gutNo: json['gutNo']?.toString(),
-      isCompleted: json['isCompleted'] is int ? json['isCompleted'] as int : int.tryParse(json['isCompleted']?.toString() ?? '') ?? 0,
-      status: json['status'] is int ? json['status'] as int : int.tryParse(json['status']?.toString() ?? '') ?? 0,
+      workOrderNo: json['workOrderNo']?.toString(),
+      createdBy: json['createdBy'] is int
+          ? json['createdBy'] as int
+          : int.tryParse(json['createdBy']?.toString() ?? '') ?? 0,
+      flag: json['flag']?.toString(),
+      isCompleted: json['isCompleted'] is int
+          ? json['isCompleted'] as int
+          : int.tryParse(json['isCompleted']?.toString() ?? '') ?? 0,
+      status: json['status'] is int
+          ? json['status'] as int
+          : int.tryParse(json['status']?.toString() ?? '') ?? 0,
       remark: json['remark']?.toString(),
-      approvedQuantity: json['approvedQuantity'] is num ? (json['approvedQuantity'] as num).toDouble() : double.tryParse(json['approvedQuantity']?.toString() ?? '') ?? 0.0,
+      approvedQuantity: json['approvedQuantity'] is num
+          ? (json['approvedQuantity'] as num).toDouble()
+          : double.tryParse(json['approvedQuantity']?.toString() ?? '') ?? 0.0,
       getDocument: docs,
     );
   }
@@ -208,6 +287,7 @@ class ConsumerProjectApiResponse {
   final int pageNo;
   final int pageCount;
   final String totalCount;
+  final dynamic responseData;
 
   const ConsumerProjectApiResponse({
     required this.statusCode,
@@ -216,26 +296,46 @@ class ConsumerProjectApiResponse {
     required this.pageNo,
     required this.pageCount,
     required this.totalCount,
+    this.responseData,
   });
 
   bool get isSuccess => statusCode == '200' || statusCode == '200.0';
+
+  ConsumerProjectItem? get project => projects.isNotEmpty ? projects.first : null;
 
   factory ConsumerProjectApiResponse.fromJson(Map<String, dynamic> json) {
     List<ConsumerProjectItem> list = [];
     int pNo = 1;
     int pCount = 1;
     String totCount = '0';
+    final rawResponseData = json['responseData'];
 
-    if (json['responseData'] != null && json['responseData'] is Map) {
-      final respData = json['responseData'] as Map<String, dynamic>;
-      if (respData['data'] != null && respData['data'] is List) {
-        list = (respData['data'] as List)
-            .map((item) => ConsumerProjectItem.fromJson(item as Map<String, dynamic>))
+    if (rawResponseData != null) {
+      if (rawResponseData is List) {
+        list = rawResponseData
+            .whereType<Map<String, dynamic>>()
+            .map((item) => ConsumerProjectItem.fromJson(item))
             .toList();
+        totCount = list.length.toString();
+      } else if (rawResponseData is Map<String, dynamic>) {
+        if (rawResponseData['data'] != null && rawResponseData['data'] is List) {
+          list = (rawResponseData['data'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map((item) => ConsumerProjectItem.fromJson(item))
+              .toList();
+        } else if (rawResponseData.containsKey('id') ||
+            rawResponseData.containsKey('projectName') ||
+            rawResponseData.containsKey('projectCode')) {
+          list = [ConsumerProjectItem.fromJson(rawResponseData)];
+        }
+        pNo = rawResponseData['pageno'] is int
+            ? rawResponseData['pageno'] as int
+            : int.tryParse(rawResponseData['pageno']?.toString() ?? '') ?? 1;
+        pCount = rawResponseData['pageCount'] is int
+            ? rawResponseData['pageCount'] as int
+            : int.tryParse(rawResponseData['pageCount']?.toString() ?? '') ?? 1;
+        totCount = rawResponseData['totalCount']?.toString() ?? list.length.toString();
       }
-      pNo = respData['pageno'] is int ? respData['pageno'] as int : int.tryParse(respData['pageno']?.toString() ?? '') ?? 1;
-      pCount = respData['pageCount'] is int ? respData['pageCount'] as int : int.tryParse(respData['pageCount']?.toString() ?? '') ?? 1;
-      totCount = respData['totalCount']?.toString() ?? list.length.toString();
     }
 
     return ConsumerProjectApiResponse(
@@ -245,6 +345,7 @@ class ConsumerProjectApiResponse {
       pageNo: pNo,
       pageCount: pCount,
       totalCount: totCount,
+      responseData: rawResponseData,
     );
   }
 }

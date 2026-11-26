@@ -82,17 +82,68 @@ class ConsumerReportMaterial {
   }
 }
 
+class ConsumerInvoiceDetail {
+  final int invoiceNo;
+  final String destination;
+  final int materialId;
+  final String material;
+  final double quantity;
+  final int vehicleId;
+  final String vehicleNo;
+  final int driverId;
+  final String driverName;
+  final String driverMobNo;
+  final String plotName;
+
+  const ConsumerInvoiceDetail({
+    required this.invoiceNo,
+    required this.destination,
+    required this.materialId,
+    required this.material,
+    required this.quantity,
+    required this.vehicleId,
+    required this.vehicleNo,
+    required this.driverId,
+    required this.driverName,
+    required this.driverMobNo,
+    required this.plotName,
+  });
+
+  factory ConsumerInvoiceDetail.fromJson(Map<String, dynamic> json) {
+    return ConsumerInvoiceDetail(
+      invoiceNo: (json['invoiceNo'] as num?)?.toInt() ?? 0,
+      destination: json['destination']?.toString() ?? '',
+      materialId: (json['materialId'] as num?)?.toInt() ?? 0,
+      material: json['material']?.toString() ?? '',
+      quantity: (json['quantity'] as num?)?.toDouble() ?? 0.0,
+      vehicleId: (json['vehicleId'] as num?)?.toInt() ?? 0,
+      vehicleNo: json['vehicleNo']?.toString() ?? '',
+      driverId: (json['driverId'] as num?)?.toInt() ?? 0,
+      driverName: json['driverName']?.toString() ?? '',
+      driverMobNo: json['driverMobNo']?.toString() ?? '',
+      plotName: json['plotName']?.toString() ?? '',
+    );
+  }
+}
+
 class ConsumerReportData {
   final ConsumerReportSummary? summary;
   final List<ConsumerReportMaterial> materialWiseData;
+  final List<ConsumerInvoiceDetail> invoiceDetails;
 
-  ConsumerReportData({this.summary, required this.materialWiseData});
+  ConsumerReportData({
+    this.summary,
+    required this.materialWiseData,
+    this.invoiceDetails = const [],
+  });
 
   factory ConsumerReportData.fromJson(Map<String, dynamic> json) {
     var materials = json['materialWiseData'] as List?;
+    var invoices = json['invoiceDetails'] as List?;
     return ConsumerReportData(
       summary: json['summary'] != null ? ConsumerReportSummary.fromJson(json['summary']) : null,
       materialWiseData: materials?.map((e) => ConsumerReportMaterial.fromJson(e)).toList() ?? [],
+      invoiceDetails: invoices?.map((e) => ConsumerInvoiceDetail.fromJson(e)).toList() ?? [],
     );
   }
 }

@@ -6,6 +6,7 @@ import '../../data/repositories/location_repository.dart';
 import '../../domain/location_models.dart';
 import '../../providers/session_provider.dart';
 import '../../l10n/app_localizations.dart';
+import 'searchable_dropdown_field.dart';
 
 class LocationSelectionData {
   final StateModel? state;
@@ -446,75 +447,33 @@ class _LocationDropdownSectionState
                     fontWeight: FontWeight.w600,
                     color: AppColors.ink)),
             const SizedBox(height: 6),
-            _loadingStates
-                ? Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.line),
-                      color: AppColors.surface,
-                    ),
-                    child: Row(
-                      children: [
-                        const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2)),
-                        const SizedBox(width: 8),
-                        Text(l10n.loadingStates,
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.inkMuted)),
-                      ],
-                    ),
-                  )
-                : DropdownButtonFormField<StateModel>(
-                    initialValue: _selectedState,
-                    isExpanded: true,
-                    hint: Text(l10n.selectStateHint,
-                        style: const TextStyle(
-                            fontSize: 13, color: AppColors.inkMuted)),
-                    decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 12),
-                      fillColor: Colors.white,
-                      filled: true,
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: AppColors.line)),
-                      enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: AppColors.line)),
-                      focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                              color: Color(0xFF2563EB), width: 1.5)),
-                      errorText: widget.stateError,
-                      errorMaxLines: 3,
-                    ),
-                    items: _states.map((s) {
-                      return DropdownMenuItem<StateModel>(
-                        value: s,
-                        child: Text(s.state,
-                            style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.ink,
-                                fontWeight: FontWeight.w600)),
-                      );
-                    }).toList(),
-                    onChanged: (StateModel? newValue) {
-                      setState(() {
-                        _selectedState = newValue;
-                        _selectedDistrict = null;
-                        _selectedTaluka = null;
-                        _selectedVillageCity = null;
-                      });
-                      if (newValue != null) {
-                        _loadDistricts(newValue.id);
-                      }
-                      _notifyChange();
-                    },
-                  ),
+            SearchableDropdownField<StateModel>(
+              key: ValueKey('searchable_state_${_selectedState?.id}'),
+              label: l10n.stateLabel,
+              value: _selectedState,
+              hintText: l10n.selectStateHint,
+              items: _states,
+              itemLabel: (s) => s.state,
+              isLoading: _loadingStates,
+              loadingText: l10n.loadingStates,
+              errorText: widget.stateError,
+              modalTitle: l10n.selectStateHint,
+              searchHint: l10n.searchStateHint,
+              noMatchesText: l10n.noMatchesFound,
+              tryDifferentKeywordsText: l10n.tryDifferentKeywords,
+              onChanged: (StateModel? newValue) {
+                setState(() {
+                  _selectedState = newValue;
+                  _selectedDistrict = null;
+                  _selectedTaluka = null;
+                  _selectedVillageCity = null;
+                });
+                if (newValue != null) {
+                  _loadDistricts(newValue.id);
+                }
+                _notifyChange();
+              },
+            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -529,79 +488,37 @@ class _LocationDropdownSectionState
                     fontWeight: FontWeight.w600,
                     color: AppColors.ink)),
             const SizedBox(height: 6),
-            _loadingDistricts
-                ? Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.line),
-                      color: AppColors.surface,
-                    ),
-                    child: Row(
-                      children: [
-                        const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2)),
-                        const SizedBox(width: 8),
-                        Text(l10n.loadingDistricts,
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.inkMuted)),
-                      ],
-                    ),
-                  )
-                : DropdownButtonFormField<DistrictModel>(
-                    initialValue: _selectedDistrict,
-                    isExpanded: true,
-                    hint: Text(l10n.selectDistrictHint,
-                        style: const TextStyle(
-                            fontSize: 13, color: AppColors.inkMuted)),
-                    decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 12),
-                      fillColor: Colors.white,
-                      filled: true,
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: AppColors.line)),
-                      enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: AppColors.line)),
-                      focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                              color: Color(0xFF2563EB), width: 1.5)),
-                      errorText: widget.districtError,
-                      errorMaxLines: 3,
-                    ),
-                    items: _districts.map((d) {
-                      return DropdownMenuItem<DistrictModel>(
-                        value: d,
-                        child: Text(d.district,
-                            style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.ink,
-                                fontWeight: FontWeight.w600)),
-                      );
-                    }).toList(),
-                    onChanged: (newDistrict) {
-                      if (newDistrict == null ||
-                          newDistrict == _selectedDistrict) { return; }
-                      setState(() {
-                        _selectedDistrict = newDistrict;
-                        _selectedTaluka = null;
-                        _selectedVillageCity = null;
-                        _talukas = [];
-                        _villageCities = [];
-                      });
-                      if (_isTown) {
-                        _loadVillageCities(newDistrict.id, 0, _isTown);
-                      } else {
-                        _loadTalukas(newDistrict.id);
-                      }
-                    },
-                  ),
+            SearchableDropdownField<DistrictModel>(
+              key: ValueKey('searchable_district_${_selectedState?.id}_${_selectedDistrict?.id}'),
+              label: l10n.districtLabel,
+              value: _selectedDistrict,
+              hintText: l10n.selectDistrictHint,
+              items: _districts,
+              itemLabel: (d) => d.district,
+              isLoading: _loadingDistricts,
+              loadingText: l10n.loadingDistricts,
+              errorText: widget.districtError,
+              modalTitle: l10n.selectDistrictHint,
+              searchHint: l10n.searchDistrictHint,
+              noMatchesText: l10n.noMatchesFound,
+              tryDifferentKeywordsText: l10n.tryDifferentKeywords,
+              onChanged: (newDistrict) {
+                if (newDistrict == null ||
+                    newDistrict == _selectedDistrict) { return; }
+                setState(() {
+                  _selectedDistrict = newDistrict;
+                  _selectedTaluka = null;
+                  _selectedVillageCity = null;
+                  _talukas = [];
+                  _villageCities = [];
+                });
+                if (_isTown) {
+                  _loadVillageCities(newDistrict.id, 0, _isTown);
+                } else {
+                  _loadTalukas(newDistrict.id);
+                }
+              },
+            ),
           ],
         ),
         const SizedBox(height: 14),
@@ -629,93 +546,37 @@ class _LocationDropdownSectionState
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.ink)),
                         const SizedBox(height: 6),
-                        _loadingTalukas
-                            ? Container(
-                                height: 48,
-                                padding: const EdgeInsets.symmetric(horizontal: 10),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: AppColors.line),
-                                  color: AppColors.surface,
-                                ),
-                                child: Row(
-                                  children: [
-                                    const SizedBox(
-                                        width: 14,
-                                        height: 14,
-                                        child: CircularProgressIndicator(
-                                            strokeWidth: 2)),
-                                    const SizedBox(width: 6),
-                                    Text(l10n.loading,
-                                        style: const TextStyle(
-                                            fontSize: 12, color: AppColors.inkMuted)),
-                                  ],
-                                ),
-                              )
-                            : IgnorePointer(
-                                ignoring: isTalukaDisabled,
-                                child: DropdownButtonFormField<TalukaModel>(
-                                  key: ValueKey('taluka_${_category}_${_selectedDistrict?.id}_${_selectedTaluka?.id}'),
-                                  initialValue: isTalukaDisabled ? null : _selectedTaluka,
-                                  isExpanded: true,
-                                  hint: Text(l10n.talukaHint,
-                                      style: TextStyle(
-                                          fontSize: 12,
-                                          color: isTalukaDisabled ? AppColors.inkMuted.withValues(alpha: 0.5) : AppColors.inkMuted),
-                                      overflow: TextOverflow.ellipsis),
-                                  decoration: InputDecoration(
-                                    contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 12),
-                                    fillColor: isTalukaDisabled ? const Color(0xFFF8FAFC) : Colors.white,
-                                    filled: true,
-                                    border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                        borderSide: BorderSide(
-                                            color: isTalukaDisabled ? const Color(0xFFE2E8F0) : AppColors.line)),
-                                    enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                        borderSide: BorderSide(
-                                            color: isTalukaDisabled ? const Color(0xFFE2E8F0) : AppColors.line)),
-                                    disabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                        borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                                    focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                        borderSide: const BorderSide(
-                                            color: Color(0xFF2563EB), width: 1.5)),
-                                    errorText: widget.talukaError,
-                                    errorMaxLines: 3,
-                                  ),
-                                  items: isTalukaDisabled
-                                      ? null
-                                      : _talukas.map((t) {
-                                          return DropdownMenuItem<TalukaModel>(
-                                            value: t,
-                                            child: Text(t.taluka,
-                                                style: const TextStyle(
-                                                    fontSize: 13,
-                                                    color: AppColors.ink,
-                                                    fontWeight: FontWeight.w600),
-                                                overflow: TextOverflow.ellipsis),
-                                          );
-                                        }).toList(),
-                                  onChanged: isTalukaDisabled
-                                      ? null
-                                      : (newTaluka) {
-                                          if (newTaluka == null ||
-                                              newTaluka == _selectedTaluka) { return; }
-                                          setState(() {
-                                            _selectedTaluka = newTaluka;
-                                            _selectedVillageCity = null;
-                                            _villageCities = [];
-                                          });
-                                          if (_selectedDistrict != null) {
-                                            _loadVillageCities(
-                                                _selectedDistrict!.id, newTaluka.id, _isTown);
-                                          }
-                                        },
-                                ),
-                              ),
+                        SearchableDropdownField<TalukaModel>(
+                          key: ValueKey('searchable_taluka_${_category}_${_selectedDistrict?.id}_${_selectedTaluka?.id}'),
+                          label: l10n.talukaLabel,
+                          value: isTalukaDisabled ? null : _selectedTaluka,
+                          hintText: l10n.talukaHint,
+                          items: isTalukaDisabled ? [] : _talukas,
+                          itemLabel: (t) => t.taluka,
+                          enabled: !isTalukaDisabled,
+                          isLoading: _loadingTalukas,
+                          loadingText: l10n.loading,
+                          errorText: widget.talukaError,
+                          modalTitle: l10n.talukaHint,
+                          searchHint: l10n.searchTalukaHint,
+                          noMatchesText: l10n.noMatchesFound,
+                          tryDifferentKeywordsText: l10n.tryDifferentKeywords,
+                          onChanged: isTalukaDisabled
+                              ? null
+                              : (newTaluka) {
+                                  if (newTaluka == null ||
+                                      newTaluka == _selectedTaluka) { return; }
+                                  setState(() {
+                                    _selectedTaluka = newTaluka;
+                                    _selectedVillageCity = null;
+                                    _villageCities = [];
+                                  });
+                                  if (_selectedDistrict != null) {
+                                    _loadVillageCities(
+                                        _selectedDistrict!.id, newTaluka.id, _isTown);
+                                  }
+                                },
+                        ),
                       ],
                     ),
                   ),
@@ -733,85 +594,29 @@ class _LocationDropdownSectionState
                               fontWeight: FontWeight.w600,
                               color: AppColors.ink)),
                       const SizedBox(height: 6),
-                      _loadingVillageCities
-                          ? Container(
-                              height: 48,
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.line),
-                                color: AppColors.surface,
-                              ),
-                              child: Row(
-                                children: [
-                                  const SizedBox(
-                                      width: 14,
-                                      height: 14,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2)),
-                                  const SizedBox(width: 6),
-                                  Text(l10n.loading,
-                                      style: const TextStyle(
-                                          fontSize: 12, color: AppColors.inkMuted)),
-                                ],
-                              ),
-                            )
-                          : IgnorePointer(
-                              ignoring: isVillageCityDisabled,
-                              child: DropdownButtonFormField<VillageCityModel>(
-                                key: ValueKey('village_city_${_category}_${_selectedDistrict?.id}_${_selectedTaluka?.id}_${_selectedVillageCity?.id}_$isVillageCityDisabled'),
-                                initialValue: isVillageCityDisabled ? null : _selectedVillageCity,
-                                isExpanded: true,
-                                hint: Text(villageCityHint,
-                                    style: TextStyle(
-                                        fontSize: 12,
-                                        color: isVillageCityDisabled ? AppColors.inkMuted.withValues(alpha: 0.5) : AppColors.inkMuted),
-                                    overflow: TextOverflow.ellipsis),
-                                decoration: InputDecoration(
-                                  contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 12),
-                                  fillColor: isVillageCityDisabled ? const Color(0xFFF8FAFC) : Colors.white,
-                                  filled: true,
-                                  border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                      borderSide: BorderSide(
-                                          color: isVillageCityDisabled ? const Color(0xFFE2E8F0) : AppColors.line)),
-                                  enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                      borderSide: BorderSide(
-                                          color: isVillageCityDisabled ? const Color(0xFFE2E8F0) : AppColors.line)),
-                                  disabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                                  focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(
-                                          color: Color(0xFF2563EB), width: 1.5)),
-                                  errorText: widget.villageCityError,
-                                  errorMaxLines: 3,
-                                ),
-                                items: isVillageCityDisabled
-                                    ? null
-                                    : _villageCities.map((v) {
-                                        return DropdownMenuItem<VillageCityModel>(
-                                          value: v,
-                                          child: Text(v.name,
-                                              style: const TextStyle(
-                                                  fontSize: 13,
-                                                  color: AppColors.ink,
-                                                  fontWeight: FontWeight.w600),
-                                              overflow: TextOverflow.ellipsis),
-                                        );
-                                      }).toList(),
-                                onChanged: isVillageCityDisabled
-                                    ? null
-                                    : (newVc) {
-                                        if (newVc == null) return;
-                                        setState(() => _selectedVillageCity = newVc);
-                                        _notifyChange();
-                                      },
-                              ),
-                            ),
+                      SearchableDropdownField<VillageCityModel>(
+                        key: ValueKey('searchable_village_city_${_category}_${_selectedDistrict?.id}_${_selectedTaluka?.id}_${_selectedVillageCity?.id}_$isVillageCityDisabled'),
+                        label: villageCityLabel,
+                        value: isVillageCityDisabled ? null : _selectedVillageCity,
+                        hintText: villageCityHint,
+                        items: isVillageCityDisabled ? [] : _villageCities,
+                        itemLabel: (v) => v.name,
+                        enabled: !isVillageCityDisabled,
+                        isLoading: _loadingVillageCities,
+                        loadingText: l10n.loading,
+                        errorText: widget.villageCityError,
+                        modalTitle: villageCityHint,
+                        searchHint: _isTown ? l10n.searchCityHint : l10n.searchVillageHint,
+                        noMatchesText: l10n.noMatchesFound,
+                        tryDifferentKeywordsText: l10n.tryDifferentKeywords,
+                        onChanged: isVillageCityDisabled
+                            ? null
+                            : (newVc) {
+                                if (newVc == null) return;
+                                setState(() => _selectedVillageCity = newVc);
+                                _notifyChange();
+                              },
+                      ),
                     ],
                   ),
                 ),

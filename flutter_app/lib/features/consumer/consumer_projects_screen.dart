@@ -74,6 +74,7 @@ class ConsumerProjectsScreen extends ConsumerWidget {
                         if (proj.taluka != null && proj.taluka!.isNotEmpty) proj.taluka,
                         if (proj.district != null && proj.district!.isNotEmpty) proj.district,
                       ].join(', ');
+                      final effectiveLocation = locationText.isNotEmpty ? locationText : proj.projectAddress;
 
                       return AppCard(
                         onTap: () => _showProjectDetailSheet(context, proj),
@@ -102,7 +103,9 @@ class ConsumerProjectsScreen extends ConsumerWidget {
                                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink),
                                       ),
                                       const SizedBox(height: 4),
-                                      Row(
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
                                         children: [
                                           AppBadge(
                                             label: category,
@@ -110,13 +113,21 @@ class ConsumerProjectsScreen extends ConsumerWidget {
                                                 ? AppBadgeVariant.primary
                                                 : AppBadgeVariant.neutral,
                                           ),
-                                          if (proj.gutNo != null && proj.gutNo!.isNotEmpty) ...[
-                                            const SizedBox(width: 6),
+                                          if (proj.projectCode.isNotEmpty)
                                             AppBadge(
-                                              label: 'Gut No: ${proj.gutNo}',
+                                              label: proj.projectCode,
                                               variant: AppBadgeVariant.neutral,
                                             ),
-                                          ],
+                                          if (proj.workOrderNo != null && proj.workOrderNo!.isNotEmpty)
+                                            AppBadge(
+                                              label: 'WO: ${proj.workOrderNo}',
+                                              variant: AppBadgeVariant.neutral,
+                                            ),
+                                          if (proj.gutNo != null && proj.gutNo!.isNotEmpty)
+                                            AppBadge(
+                                              label: 'Gut: ${proj.gutNo}',
+                                              variant: AppBadgeVariant.neutral,
+                                            ),
                                         ],
                                       ),
                                     ],
@@ -129,14 +140,14 @@ class ConsumerProjectsScreen extends ConsumerWidget {
                             const Divider(height: 1, color: AppColors.line),
                             const SizedBox(height: 10),
 
-                            if (locationText.isNotEmpty) ...[
+                            if (effectiveLocation.isNotEmpty) ...[
                               Row(
                                 children: [
                                   const Icon(Icons.location_on_outlined, size: 15, color: AppColors.inkSecondary),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
-                                      locationText,
+                                      effectiveLocation,
                                       style: const TextStyle(fontSize: 13, color: AppColors.inkSecondary, fontWeight: FontWeight.w500),
                                     ),
                                   ),
@@ -245,7 +256,11 @@ class ConsumerProjectsScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
 
                   _buildDetailRow('Project ID', '#${proj.id}'),
-                  _buildDetailRow('Category', proj.projectCategory ?? 'N/A'),
+                  if (proj.projectCode.isNotEmpty)
+                    _buildDetailRow('Project Code', proj.projectCode),
+                  if (proj.workOrderNo != null && proj.workOrderNo!.isNotEmpty)
+                    _buildDetailRow('Work Order No', proj.workOrderNo!),
+                  _buildDetailRow('Category', proj.projectCategory ?? (proj.projectType ?? 'N/A')),
                   _buildDetailRow('Project Type', proj.projectType ?? 'N/A'),
                   _buildDetailRow('Department Project', proj.departmentProject ?? (proj.isDepartmentProject ? 'Yes' : 'No')),
                   if (proj.departmentName != null && proj.departmentName!.isNotEmpty)
