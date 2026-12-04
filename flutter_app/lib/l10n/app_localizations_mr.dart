@@ -380,7 +380,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get scanAnotherCode => 'दुसरा कोड स्कॅन करा';
 
   @override
-  String get viewAllReceivedDeliveries => 'सर्व प्राप्त डिजीटीपी वितरणे पहा';
+  String get viewAllReceivedDeliveries => 'सर्व प्राप्त डिजीटीपी पहा';
 
   @override
   String get materialReceivedSuccess => 'गौण खनिज यशस्वीरित्या प्राप्त झाली!';
@@ -438,7 +438,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get loginBtn => 'लॉगिन करा';
 
   @override
-  String get newMemberMsg => 'नवीन वापरकर्ता? ';
+  String get newMemberMsg => 'नवीन ग्राहक? ';
 
   @override
   String get signUpLink => 'नोंदणी करा';
@@ -481,10 +481,10 @@ class AppLocalizationsMr extends AppLocalizations {
   String get fullName => 'पूर्ण नाव';
 
   @override
-  String get mobileNumber => 'मोबाईल क्रमांक';
+  String get mobileNumber => 'मोबाईल नंबर';
 
   @override
-  String get tenDigitNumber => '10-अंकी क्रमांक';
+  String get tenDigitNumber => '10-अंकी नंबर';
 
   @override
   String get weWillSendVerification =>
@@ -1176,7 +1176,7 @@ class AppLocalizationsMr extends AppLocalizations {
       'चौकशी प्रतिसाद यशस्वीरित्या सबमिट केला!';
 
   @override
-  String get mineralStoneAgg20Basalt => 'खडी २० मिमी (बेसाल्ट)';
+  String get mineralStoneAgg20Basalt => 'खडी 20 मिमी (बेसाल्ट)';
 
   @override
   String get appBlocked => 'ॲप ब्लॉक केले';
@@ -1304,7 +1304,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get contactPersonNameRequiredLabel => 'संपर्क व्यक्तीचे नाव *';
 
   @override
-  String get mobileNumberRequiredLabel => 'मोबाईल क्र. *';
+  String get mobileNumberRequiredLabel => 'मोबाईल नं. *';
 
   @override
   String get contactPersonAadhaarOptionalLabel =>
@@ -1323,21 +1323,21 @@ class AppLocalizationsMr extends AppLocalizations {
   String get enterContactPersonNameHint => 'संपर्क व्यक्तीचे नाव प्रविष्ट करा';
 
   @override
-  String get enterTenDigitMobileHint => '१० अंकी मोबाईल क्रमांक प्रविष्ट करा';
+  String get enterTenDigitMobileHint => '10 अंकी मोबाईल नंबर प्रविष्ट करा';
 
   @override
-  String get enterTwelveDigitAadhaarHint => '१२ अंकी आधार क्रमांक प्रविष्ट करा';
+  String get enterTwelveDigitAadhaarHint => '12 अंकी आधार क्रमांक प्रविष्ट करा';
 
   @override
   String get emailRequired => 'ईमेल आयडी आवश्यक आहे.';
 
   @override
   String get enterValidAadhaarNumber =>
-      'वैध १२ अंकी आधार क्रमांक प्रविष्ट करा.';
+      'वैध 12 अंकी आधार क्रमांक प्रविष्ट करा.';
 
   @override
   String get aadhaarCannotStartWithZeroOrOne =>
-      'आधार क्रमांक ० किंवा १ ने सुरू होऊ शकत नाही.';
+      'आधार क्रमांक 0 किंवा 1 ने सुरू होऊ शकत नाही.';
 
   @override
   String get aadhaarAlreadyRegistered =>
@@ -1349,7 +1349,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get aadhaarSendOtpFailed =>
-      'आधार नोंदणीकृत मोबाईल क्रमांकावर ओटीपी पाठवण्यात अयशस्वी.';
+      'आधार नोंदणीकृत मोबाईल नंबरावर ओटीपी पाठवण्यात अयशस्वी.';
 
   @override
   String get contactPersonAadhaarVerificationTitle =>
@@ -1372,22 +1372,22 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get otpSentToAadhaarMobileNotice =>
-      'तुमच्या आधार नोंदणीकृत मोबाईल क्रमांकावर ओटीपी पाठवला जाईल';
+      'तुमच्या आधार नोंदणीकृत मोबाईल नंबरवर ओटीपी पाठवला जाईल';
 
   @override
   String get resendOtpBtn => 'ओटीपी पुन्हा पाठवा';
 
   @override
-  String get enterSixDigitOtpHint => '६ अंकी ओटीपी प्रविष्ट करा';
+  String get enterSixDigitOtpHint => '6 अंकी ओटीपी प्रविष्ट करा';
 
   @override
-  String get enterValidAadhaarOtp => 'वैध ६ अंकी आधार ओटीपी प्रविष्ट करा.';
+  String get enterValidAadhaarOtp => 'वैध 6 अंकी आधार ओटीपी प्रविष्ट करा.';
 
   @override
   String get panNoOptionalLabel => 'पॅन क्र. (पर्यायी)';
 
   @override
-  String get enterTenDigitPan => '१० अंकी पॅन प्रविष्ट करा';
+  String get enterTenDigitPan => '10 अंकी पॅन प्रविष्ट करा';
 
   @override
   String get uploadPanDocOptional => 'पॅन दस्तऐवज अपलोड करा (पर्यायी)';
@@ -1616,7 +1616,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get mobileAlreadyRegistered =>
-      'हा मोबाईल क्रमांक महाखनिज प्रणालीमध्ये आधीपासूनच नोंदणीकृत आहे.';
+      'हा मोबाईल नंबर महाखनिज प्रणालीमध्ये आधीपासूनच नोंदणीकृत आहे.';
 
   @override
   String get recordAlreadyExists =>

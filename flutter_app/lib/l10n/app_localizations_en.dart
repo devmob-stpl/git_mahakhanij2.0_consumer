@@ -384,7 +384,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanAnotherCode => 'Scan Another Code';
 
   @override
-  String get viewAllReceivedDeliveries => 'View All Received DigiTP Deliveries';
+  String get viewAllReceivedDeliveries => 'View All Received DigiTP';
 
   @override
   String get materialReceivedSuccess => 'Mineral Received Successfully!';
@@ -442,7 +442,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginBtn => 'Login';
 
   @override
-  String get newMemberMsg => 'New Member? ';
+  String get newMemberMsg => 'New Consumer? ';
 
   @override
   String get signUpLink => 'Sign Up';

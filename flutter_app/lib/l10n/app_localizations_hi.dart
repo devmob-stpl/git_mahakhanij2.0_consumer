@@ -33,7 +33,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get receivedMaterial => 'प्राप्त हुए डिजीटीपी';
 
   @override
-  String get inTransitVehicles => 'मार्ग में\nवाहन';
+  String get inTransitVehicles => 'रास्ते में\nवाहन';
 
   @override
   String get coreServices => 'मुख्य सेवाएँ';
@@ -384,7 +384,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get scanAnotherCode => 'अन्य कोड स्कैन करें';
 
   @override
-  String get viewAllReceivedDeliveries => 'सभी प्राप्त डिजीटीपी वितरण देखें';
+  String get viewAllReceivedDeliveries => 'सभी प्राप्त डिजीटीपी देखें';
 
   @override
   String get materialReceivedSuccess => 'गौण खनिज सफलतापूर्वक प्राप्त हुई!';
@@ -442,7 +442,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get loginBtn => 'लॉग इन करें';
 
   @override
-  String get newMemberMsg => 'नये उपयोगकर्ता हैं? ';
+  String get newMemberMsg => 'नये उपभोक्ता हैं? ';
 
   @override
   String get signUpLink => 'साइन अप करें';
@@ -1080,28 +1080,28 @@ class AppLocalizationsHi extends AppLocalizations {
       'कृपया एक वैध संख्यात्मक डिजीटीपी नंबर दर्ज करें।';
 
   @override
-  String get inTransitVehiclesTitle => 'मार्ग में वाहन';
+  String get inTransitVehiclesTitle => 'रास्ते में वाहन';
 
   @override
   String get activeVehicleTracking => 'सक्रिय वाहन ट्रैकिंग';
 
   @override
   String get activeVehicleTrackingDesc =>
-      'रियल-टाइम वाहन स्थान और ईटीए की निगरानी के लिए मार्ग में वाहन चुनें।';
+      'रियल-टाइम वाहन स्थान और ईटीए की निगरानी के लिए रास्ते में वाहन चुनें।';
 
   @override
-  String get loadingInTransitVehicles => 'मार्ग में वाहन लोड हो रहे हैं...';
+  String get loadingInTransitVehicles => 'रास्ते में वाहन लोड हो रहे हैं...';
 
   @override
   String get failedToLoadInTransitVehicles =>
-      'मार्ग में वाहन लोड करने में विफल';
+      'रास्ते में वाहन लोड करने में विफल';
 
   @override
-  String get noVehiclesInTransit => 'कोई वाहन मार्ग में नहीं है';
+  String get noVehiclesInTransit => 'कोई वाहन रास्ते में नहीं है';
 
   @override
   String get noVehiclesInTransitDesc =>
-      'वर्तमान में आपके खाते के लिए कोई सक्रिय खनिज वाहन मार्ग में नहीं है।';
+      'वर्तमान में आपके खाते के लिए कोई सक्रिय खनिज वाहन रास्ते में नहीं है।';
 
   @override
   String get refreshList => 'सूची रीफ्रेश करें';
@@ -1134,7 +1134,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get digiTpLabel => 'डिजीटीपी:';
 
   @override
-  String get inTransitStatus => 'मार्ग में';
+  String get inTransitStatus => 'रास्ते में';
 
   @override
   String get roleBuilder => 'बिल्डर';
@@ -1183,7 +1183,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'पूछताछ प्रतिक्रिया सफलतापूर्वक प्रस्तुत की गई!';
 
   @override
-  String get mineralStoneAgg20Basalt => 'गिट्टी २० मिमी (बेसाल्ट)';
+  String get mineralStoneAgg20Basalt => 'गिट्टी 20 मिमी (बेसाल्ट)';
 
   @override
   String get appBlocked => 'ऐप ब्लॉक किया गया';
@@ -1333,17 +1333,17 @@ class AppLocalizationsHi extends AppLocalizations {
   String get enterContactPersonNameHint => 'संपर्क व्यक्ति का नाम दर्ज करें';
 
   @override
-  String get enterTenDigitMobileHint => '१० अंकों का मोबाइल नंबर दर्ज करें';
+  String get enterTenDigitMobileHint => '12 अंकों का मोबाइल नंबर दर्ज करें';
 
   @override
-  String get enterTwelveDigitAadhaarHint => '१२ अंकों का आधार नंबर दर्ज करें';
+  String get enterTwelveDigitAadhaarHint => '12 अंकों का आधार नंबर दर्ज करें';
 
   @override
   String get emailRequired => 'ईमेल आईडी आवश्यक है।';
 
   @override
   String get enterValidAadhaarNumber =>
-      'मान्य १२ अंकों का आधार नंबर दर्ज करें।';
+      'मान्य 12 अंकों का आधार नंबर दर्ज करें।';
 
   @override
   String get aadhaarCannotStartWithZeroOrOne =>
@@ -1388,16 +1388,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get resendOtpBtn => 'ओटीपी पुनः भेजें';
 
   @override
-  String get enterSixDigitOtpHint => '६ अंकों का ओटीपी दर्ज करें';
+  String get enterSixDigitOtpHint => '6 अंकों का ओटीपी दर्ज करें';
 
   @override
-  String get enterValidAadhaarOtp => 'मान्य ६ अंकों का आधार ओटीपी दर्ज करें।';
+  String get enterValidAadhaarOtp => 'मान्य 6 अंकों का आधार ओटीपी दर्ज करें।';
 
   @override
   String get panNoOptionalLabel => 'पैन नं. (वैकल्पिक)';
 
   @override
-  String get enterTenDigitPan => '१० अंकों का पैन दर्ज करें';
+  String get enterTenDigitPan => '10 अंकों का पैन दर्ज करें';
 
   @override
   String get uploadPanDocOptional => 'पैन दस्तावेज़ अपलोड करें (वैकल्पिक)';
