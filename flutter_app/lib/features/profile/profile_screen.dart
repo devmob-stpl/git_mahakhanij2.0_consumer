@@ -296,11 +296,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     // Resolve location names dynamically using District/Taluka/Census IDs
     if (profile.districtId != null || profile.talukaId != null || profile.censusId != null) {
+      final user = ref.read(sessionProvider).currentUser;
+      final parsedUserId = int.tryParse(user?.id ?? '') ?? 0;
+      final resolvedUserId = parsedUserId > 0 ? parsedUserId : (user?.consumerId ?? 0);
       ref.read(locationRepositoryProvider).resolveLocationNames(
         districtId: profile.districtId,
         talukaId: profile.talukaId,
         censusId: profile.censusId,
         isTown: profile.isTown,
+        userId: resolvedUserId,
       ).then((names) {
         if (!mounted) return;
         setState(() {

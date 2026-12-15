@@ -1,9 +1,10 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/network/api_endpoints.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/network/network_checker.dart';
 import '../../core/network/release_json.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/network/api_endpoints.dart';
+import '../../core/utils/api_error_localizer.dart';
 import '../../domain/location_models.dart';
 
 final locationRepositoryProvider = Provider<LocationRepository>((ref) {
@@ -14,17 +15,27 @@ abstract class LocationRepository {
   Future<List<StateModel>> getStates();
   Future<List<DistrictModel>> getDistricts([int stateId = 1]);
   Future<List<TalukaModel>> getTalukas(int districtId);
+  Future<CensusVillageTownApiResponse> getCensusVillageTownDetails({
+    required int districtId,
+    required int talukaId,
+    required bool isTown,
+    int userId = 0,
+    int plotId = 0,
+  });
   Future<List<VillageCityModel>> getVillageCities({
     required int districtId,
     required int talukaId,
     required bool isTown,
     int userId = 0,
+    int plotId = 0,
   });
   Future<({String districtName, String talukaName, String villageName})> resolveLocationNames({
     required int? districtId,
     required int? talukaId,
     required int? censusId,
     required bool isTown,
+    int userId = 0,
+    int plotId = 0,
   });
 }
 
@@ -43,7 +54,7 @@ class LocationRepositoryImpl implements LocationRepository {
   List<StateModel>? _cachedStates;
   final Map<int, List<DistrictModel>> _cachedDistricts = {};
   final Map<int, List<TalukaModel>> _cachedTalukas = {};
-  final Map<String, List<VillageCityModel>> _cachedCensus = {};
+  final Map<String, CensusVillageTownApiResponse> _cachedCensusResponses = {};
 
   @override
   Future<List<StateModel>> getStates() async {
@@ -139,19 +150,23 @@ class LocationRepositoryImpl implements LocationRepository {
   }
 
   @override
-  Future<List<VillageCityModel>> getVillageCities({
+  Future<CensusVillageTownApiResponse> getCensusVillageTownDetails({
     required int districtId,
     required int talukaId,
     required bool isTown,
     int userId = 0,
+    int plotId = 0,
   }) async {
-    final cacheKey = '$districtId-$talukaId-$isTown';
-    if (_cachedCensus.containsKey(cacheKey)) {
-      return _cachedCensus[cacheKey]!;
+    final cacheKey = '$userId-$districtId-$talukaId-${isTown ? 1 : 0}-$plotId';
+    if (_cachedCensusResponses.containsKey(cacheKey)) {
+      return _cachedCensusResponses[cacheKey]!;
     }
 
     if (!await NetworkChecker.checkOrNotify()) {
-      return [];
+      return CensusVillageTownApiResponse(
+        statusCode: 'NoInternet',
+        statusMessage: ApiErrorLocalizer.currentLocalizations.noInternetConnection,
+      );
     }
 
     try {
@@ -160,45 +175,109 @@ class LocationRepositoryImpl implements LocationRepository {
         talukaId: talukaId,
         isTown: isTown,
         userId: userId,
+        plotId: plotId,
       );
       final response = await _dio.get(url);
+      final map = asResponseMap(response.data);
 
-      dynamic data = response.data;
-      if (data is String) {
-        final trimmed = data.trim();
-        if (trimmed.startsWith('<?xml') || trimmed.startsWith('<string')) {
-          final start = data.indexOf('{');
-          final end = data.lastIndexOf('}');
-          if (start != -1 && end != -1) {
-            data = data.substring(start, end + 1);
-          }
-        }
-      }
-
-      final map = asResponseMap(data);
       if (map != null) {
-        List<dynamic>? listData;
-        if (map.containsKey('data1')) {
-          listData = map['data1'] as List?;
-        } else if (map['responseData'] is Map && (map['responseData'] as Map)['data'] is List) {
-          listData = (map['responseData'] as Map)['data'] as List;
-        }
-        
-        if (listData != null) {
-          final list = listData
-              .map((item) => VillageCityModel.fromJson(Map<String, dynamic>.from(item as Map)))
-              .where((v) => v.name.trim().isNotEmpty)
-              .toList();
+        final parsed = CensusVillageTownApiResponse.fromJson(map);
+        if (parsed.isSuccess && parsed.responseData != null) {
+          final sortedTowns = List<VillageCityModel>.from(parsed.responseData!.townList)
+            ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+          final sortedVillages = List<VillageCityModel>.from(parsed.responseData!.villageList)
+            ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
-          list.sort((a, b) => a.name.compareTo(b.name));
-          _cachedCensus[cacheKey] = list;
-          return list;
+          final normalizedResponse = CensusVillageTownApiResponse(
+            statusCode: parsed.statusCode,
+            statusMessage: ApiErrorLocalizer.localizeCurrent(
+              parsed.statusMessage,
+              defaultMessage: parsed.statusMessage,
+            ),
+            responseData: CensusVillageTownResponseData(
+              townList: sortedTowns,
+              villageList: sortedVillages,
+              receiverPlotList: parsed.responseData!.receiverPlotList,
+            ),
+          );
+          _cachedCensusResponses[cacheKey] = normalizedResponse;
+          return normalizedResponse;
         }
+
+        return CensusVillageTownApiResponse(
+          statusCode: parsed.statusCode,
+          statusMessage: ApiErrorLocalizer.localizeCurrent(
+            parsed.statusMessage,
+            defaultMessage: ApiErrorLocalizer.currentLocalizations.somethingWentWrong,
+          ),
+        );
       }
-    } catch (e) {
-      // Return empty list instead of static data if API returns no data (e.g. 404)
-    }
 
+      return CensusVillageTownApiResponse(
+        statusCode: '500',
+        statusMessage: ApiErrorLocalizer.currentLocalizations.invalidResponseFromServer,
+      );
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout) {
+        NetworkChecker.showOfflineMessage();
+        return CensusVillageTownApiResponse(
+          statusCode: 'NoInternet',
+          statusMessage: ApiErrorLocalizer.currentLocalizations.noInternetConnection,
+        );
+      }
+      if (e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout) {
+        return CensusVillageTownApiResponse(
+          statusCode: '408',
+          statusMessage: ApiErrorLocalizer.currentLocalizations.connectionTimeout,
+        );
+      }
+      if (e.response?.data != null) {
+        try {
+          final errData = asResponseMap(e.response!.data);
+          if (errData != null) {
+            final parsed = CensusVillageTownApiResponse.fromJson(errData);
+            return CensusVillageTownApiResponse(
+              statusCode: parsed.statusCode,
+              statusMessage: ApiErrorLocalizer.localizeCurrent(
+                parsed.statusMessage,
+                defaultMessage: ApiErrorLocalizer.currentLocalizations.somethingWentWrong,
+              ),
+            );
+          }
+        } catch (_) {}
+      }
+      return CensusVillageTownApiResponse(
+        statusCode: e.response?.statusCode?.toString() ?? '500',
+        statusMessage: ApiErrorLocalizer.currentLocalizations.serverErrorTryAgain,
+      );
+    } catch (_) {
+      return CensusVillageTownApiResponse(
+        statusCode: '500',
+        statusMessage: ApiErrorLocalizer.currentLocalizations.somethingWentWrong,
+      );
+    }
+  }
+
+  @override
+  Future<List<VillageCityModel>> getVillageCities({
+    required int districtId,
+    required int talukaId,
+    required bool isTown,
+    int userId = 0,
+    int plotId = 0,
+  }) async {
+    final response = await getCensusVillageTownDetails(
+      districtId: districtId,
+      talukaId: talukaId,
+      isTown: isTown,
+      userId: userId,
+      plotId: plotId,
+    );
+    if (response.isSuccess) {
+      return response.itemsForMode(isTown: isTown);
+    }
     return [];
   }
 
@@ -208,6 +287,8 @@ class LocationRepositoryImpl implements LocationRepository {
     required int? talukaId,
     required int? censusId,
     required bool isTown,
+    int userId = 0,
+    int plotId = 0,
   }) async {
     String districtName = '';
     String talukaName = '';
@@ -231,11 +312,28 @@ class LocationRepositoryImpl implements LocationRepository {
       talukaName = match.taluka;
     }
 
-    if (districtId != null && districtId > 0 && talukaId != null && talukaId > 0 && censusId != null && censusId > 0) {
-      final villages = await getVillageCities(districtId: districtId, talukaId: talukaId, isTown: isTown);
+    final resolvedTalukaId = isTown ? (talukaId ?? 0) : (talukaId ?? 0);
+    if (districtId != null &&
+        districtId > 0 &&
+        (isTown || resolvedTalukaId > 0) &&
+        censusId != null &&
+        censusId > 0) {
+      final villages = await getVillageCities(
+        districtId: districtId,
+        talukaId: resolvedTalukaId,
+        isTown: isTown,
+        userId: userId,
+        plotId: plotId,
+      );
       final match = villages.firstWhere(
         (v) => v.id == censusId,
-        orElse: () => VillageCityModel(id: censusId, name: 'Village/Town #$censusId', districtId: districtId, talukaId: talukaId, isTown: isTown),
+        orElse: () => VillageCityModel(
+          id: censusId,
+          name: 'Village/Town #$censusId',
+          districtId: districtId,
+          talukaId: resolvedTalukaId,
+          isTown: isTown,
+        ),
       );
       villageName = match.name;
     }

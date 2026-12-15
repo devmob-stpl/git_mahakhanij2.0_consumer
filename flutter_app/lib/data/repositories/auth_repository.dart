@@ -266,12 +266,25 @@ class AuthRepositoryImpl implements AuthRepository {
           final resolvedConsumerId = loginData.consumerId > 0 ? loginData.consumerId : loginData.userId;
           
           int? extractedAppId;
+          int? extractedOrgId;
           if (parsed.responseData1 != null && parsed.responseData1 is List && (parsed.responseData1 as List).isNotEmpty) {
             final firstItem = (parsed.responseData1 as List).first;
-            if (firstItem is Map<String, dynamic> && firstItem['appId'] != null) {
-              extractedAppId = firstItem['appId'] is int ? firstItem['appId'] as int : int.tryParse(firstItem['appId'].toString());
+            if (firstItem is Map<String, dynamic>) {
+              if (firstItem['appId'] != null) {
+                extractedAppId = firstItem['appId'] is int ? firstItem['appId'] as int : int.tryParse(firstItem['appId'].toString());
+              }
+              final rawOrg = firstItem['organizationId'] ?? firstItem['orgId'];
+              if (rawOrg != null) {
+                extractedOrgId = rawOrg is int ? rawOrg : int.tryParse(rawOrg.toString());
+              }
             }
           }
+
+          final resolvedOrgId = (loginData.organizationId != null && loginData.organizationId! > 0)
+              ? loginData.organizationId
+              : ((userData.organizationId != null && userData.organizationId! > 0)
+                  ? userData.organizationId
+                  : ((extractedOrgId != null && extractedOrgId > 0) ? extractedOrgId : null));
 
           final resolvedUserType = (loginData.consumerType == CONSUMER_TYPE_ORGANISATION || loginData.consumerType == CONSUMER_TYPE_INDIVIDUAL)
               ? UserType.fromConsumerType(loginData.consumerType)
@@ -283,6 +296,7 @@ class AuthRepositoryImpl implements AuthRepository {
             fullName: userData.name,
             mobileNumber: userData.mobileNo,
             userType: resolvedUserType,
+            organizationId: resolvedOrgId?.toString(),
             createdAt: DateTime.now().toIso8601String(),
             appId: extractedAppId,
           );

@@ -1745,4 +1745,20 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get unitBrass => 'ब्रास';
+
+  @override
+  String get selectDepartmentHint => 'विभाग निवडा';
+
+  @override
+  String get searchDepartmentHint => 'विभाग शोधा...';
+
+  @override
+  String get loadingDepartments => 'विभाग लोड होत आहेत...';
+
+  @override
+  String get noDepartmentsAvailable => 'कोणतेही विभाग उपलब्ध नाहीत.';
+
+  @override
+  String get failedToLoadDepartments =>
+      'विभाग लोड करण्यात अयशस्वी. कृपया पुन्हा प्रयत्न करा.';
 }

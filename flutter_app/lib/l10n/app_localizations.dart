@@ -3351,6 +3351,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Brass'**
   String get unitBrass;
+
+  /// No description provided for @selectDepartmentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Department'**
+  String get selectDepartmentHint;
+
+  /// No description provided for @searchDepartmentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search department...'**
+  String get searchDepartmentHint;
+
+  /// No description provided for @loadingDepartments.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading departments...'**
+  String get loadingDepartments;
+
+  /// No description provided for @noDepartmentsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No departments available.'**
+  String get noDepartmentsAvailable;
+
+  /// No description provided for @failedToLoadDepartments.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load departments. Please try again.'**
+  String get failedToLoadDepartments;
 }
 
 class _AppLocalizationsDelegate

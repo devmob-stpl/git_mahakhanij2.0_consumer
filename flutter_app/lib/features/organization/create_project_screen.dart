@@ -3,33 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../domain/common.dart';
+import '../../domain/consumer_project_models.dart';
 import '../../domain/project.dart';
+import '../../domain/user.dart';
 import '../../shared/widgets/app_scaffold.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/location_dropdown_section.dart';
+import '../../shared/widgets/searchable_dropdown_field.dart';
 import '../../providers/operating_context_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../data/repositories/consumer_project_repository.dart';
+import '../../providers/consumer_profile_provider.dart';
 import '../../providers/consumer_projects_provider.dart';
 import '../../shared/widgets/map_location_picker_modal.dart';
 import '../../core/utils/api_error_localizer.dart';
 import 'package:mahakhanij_consumer/l10n/app_localizations.dart';
-
-
-const List<Map<String, String>> kGovtDepartments = [
-  {'value': 'Public Works Department (PWD)', 'label': 'Public Works Department (PWD)'},
-  {'value': 'Water Resources Department (WRD / Irrigation)', 'label': 'Water Resources Department (WRD / Irrigation)'},
-  {'value': 'Maharashtra State Road Development Corp (MSRDC)', 'label': 'MSRDC'},
-  {'value': 'Zilla Parishad (ZP Infrastructure)', 'label': 'Zilla Parishad (ZP)'},
-  {'value': 'CIDCO / MIDC', 'label': 'CIDCO / MIDC'},
-  {'value': 'Maha-Metro / Railways', 'label': 'Maha-Metro / Railways'},
-  {'value': 'National Highways Authority of India (NHAI)', 'label': 'NHAI'},
-  {'value': 'Forest Department', 'label': 'Forest Department'},
-  {'value': 'OTHER', 'label': 'Other Government Department'},
-];
-
-
 
 class CreateProjectScreen extends ConsumerStatefulWidget {
   const CreateProjectScreen({super.key});
@@ -40,14 +29,20 @@ class CreateProjectScreen extends ConsumerStatefulWidget {
 
 class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
   final _nameController = TextEditingController();
-  final _customDepartmentController = TextEditingController();
   final _officeNameController = TextEditingController();
   final _workOrderNoController = TextEditingController();
   final _line1Controller = TextEditingController();
   final _pincodeController = TextEditingController(text: '411001');
 
   String _projectType = 'PRIVATE'; // 'PRIVATE' | 'GOVERNMENT'
-  String _department = '';
+  List<DepartmentModel> _departments = [];
+  Map<int, DepartmentModel> _departmentsById = {};
+  int? _selectedDepartmentId;
+  DepartmentModel? _selectedDepartment;
+  bool _isLoadingDepartments = false;
+  String? _departmentError;
+  int _departmentRequestId = 0;
+
   String _category = 'RURAL'; // 'URBAN' | 'RURAL'
   String _district = '';
   String _taluka = '';
@@ -64,14 +59,134 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
   bool _submitting = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (_projectType == 'GOVERNMENT') {
+      _loadDepartments();
+    }
+  }
+
+  @override
   void dispose() {
     _nameController.dispose();
-    _customDepartmentController.dispose();
     _officeNameController.dispose();
     _workOrderNoController.dispose();
     _line1Controller.dispose();
     _pincodeController.dispose();
     super.dispose();
+  }
+
+  Future<({int userId, int organizationId})> _resolveDepartmentQueryParams() async {
+    User? user = ref.read(sessionProvider).currentUser;
+    user ??= await ref.read(authRepositoryProvider).getCurrentUser();
+    final parsedUserId = int.tryParse(user?.id ?? '') ?? 0;
+    final userId = parsedUserId > 0 ? parsedUserId : (user?.consumerId ?? 0);
+
+    int orgId = int.tryParse(user?.organizationId ?? '') ?? 0;
+    if (orgId <= 0) {
+      final opOrgId = int.tryParse(ref.read(operatingContextProvider).organization?.id ?? '') ?? 0;
+      if (opOrgId > 0) {
+        orgId = opOrgId;
+      }
+    }
+    if (orgId <= 0) {
+      final projectOrg = ref
+          .read(consumerProjectsProvider)
+          .projects
+          .where((p) => p.organizationId > 0)
+          .firstOrNull;
+      if (projectOrg != null) {
+        orgId = projectOrg.organizationId;
+      }
+    }
+    if (orgId <= 0 && user != null && user.mobileNumber.trim().isNotEmpty) {
+      final cachedProfileOrgId = ref
+          .read(consumerProfileProvider(user.mobileNumber.trim()))
+          .valueOrNull
+          ?.responseData
+          ?.organizationId;
+      if (cachedProfileOrgId != null && cachedProfileOrgId > 0) {
+        orgId = cachedProfileOrgId;
+      } else {
+        try {
+          final profileResp = await ref.read(consumerProfileProvider(user.mobileNumber.trim()).future);
+          final fetchedOrgId = profileResp.responseData?.organizationId ?? 0;
+          if (fetchedOrgId > 0) {
+            orgId = fetchedOrgId;
+          }
+        } catch (_) {}
+      }
+    }
+
+    return (userId: userId, organizationId: orgId);
+  }
+
+  Future<void> _loadDepartments() async {
+    final requestId = ++_departmentRequestId;
+    setState(() {
+      _isLoadingDepartments = true;
+      _departmentError = null;
+    });
+
+    try {
+      final params = await _resolveDepartmentQueryParams();
+      if (!mounted || requestId != _departmentRequestId) return;
+
+      final repo = ref.read(consumerProjectRepositoryProvider);
+      final response = await repo.getDepartmentsByOrgId(
+        userId: params.userId,
+        organizationId: params.organizationId,
+      );
+
+      if (!mounted || requestId != _departmentRequestId) return;
+
+      final l10n = AppLocalizations.of(context);
+      if (response.isSuccess) {
+        final byId = {for (final dept in response.departments) dept.id: dept};
+        final retainedDept = _selectedDepartmentId != null ? byId[_selectedDepartmentId!] : null;
+        setState(() {
+          _departments = response.departments;
+          _departmentsById = byId;
+          _selectedDepartment = retainedDept;
+          _selectedDepartmentId = retainedDept?.id;
+          _isLoadingDepartments = false;
+          _departmentError = null;
+        });
+      } else {
+        final fallbackErr = l10n?.failedToLoadDepartments ?? 'Failed to load departments. Please try again.';
+        final errMsg = response.statusMessage.isNotEmpty
+            ? ApiErrorLocalizer.localize(context, response.statusMessage, defaultMessage: fallbackErr)
+            : fallbackErr;
+        setState(() {
+          _departments = [];
+          _departmentsById = {};
+          _selectedDepartment = null;
+          _selectedDepartmentId = null;
+          _isLoadingDepartments = false;
+          _departmentError = errMsg;
+        });
+      }
+    } catch (e) {
+      if (!mounted || requestId != _departmentRequestId) return;
+      final l10n = AppLocalizations.of(context);
+      final fallbackErr = l10n?.failedToLoadDepartments ?? 'Failed to load departments. Please try again.';
+      setState(() {
+        _departments = [];
+        _departmentsById = {};
+        _selectedDepartment = null;
+        _selectedDepartmentId = null;
+        _isLoadingDepartments = false;
+        _departmentError = ApiErrorLocalizer.localize(context, e.toString(), defaultMessage: fallbackErr);
+      });
+    }
+  }
+
+  void _onProjectTypeChanged(String projectType) {
+    if (_projectType == projectType) return;
+    setState(() => _projectType = projectType);
+    if (projectType == 'GOVERNMENT' && !_isLoadingDepartments && (_departments.isEmpty || _departmentError != null)) {
+      _loadDepartments();
+    }
   }
 
   void _handleSubmit() async {
@@ -82,8 +197,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
       return;
     }
     if (_projectType == 'GOVERNMENT') {
-      final activeDept = _department == 'OTHER' ? _customDepartmentController.text.trim() : _department;
-      if (activeDept.isEmpty) {
+      if (_selectedDepartmentId == null || _selectedDepartment == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context)!.errSelectGovDept)),
         );
@@ -120,7 +234,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
     final bool isGovt = _projectType == 'GOVERNMENT';
     final Map<String, dynamic> payload = {
       'id': 0,
-      'departmentId': 0,
+      'departmentId': isGovt ? (_selectedDepartmentId ?? 0) : 0,
       'projectCode': _workOrderNoController.text.trim(),
       'projectName': _nameController.text.trim(),
       'projectAddress': _line1Controller.text.trim(),
@@ -134,7 +248,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
       'projectType': isGovt ? 1 : 0,
       'isDepartmentProject': isGovt,
       'flag': 'I',
-      'districtId': _districtId ?? 0,
+      'districtId': _districtId ?? (isGovt ? _selectedDepartment?.districtId : null) ?? 0,
       'talukaId': _talukaId ?? 0,
       'censusId': _censusId ?? 0,
       'office_DeptId': 0,
@@ -154,13 +268,11 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
 
       final l10n = AppLocalizations.of(context);
       if (response.isSuccess) {
-        final effectiveDept = _projectType == 'GOVERNMENT'
-            ? (_department == 'OTHER' ? _customDepartmentController.text.trim() : _department)
-            : null;
+        final effectiveDept = isGovt ? _selectedDepartment?.name : null;
 
         final newProj = Project(
           id: 'proj-${DateTime.now().millisecondsSinceEpoch}',
-          organizationId: user?.organizationId ?? 'org-001',
+          organizationId: user?.organizationId ?? '0',
           name: _nameController.text.trim(),
           code: _workOrderNoController.text.trim(),
           description: _projectType == 'GOVERNMENT' ? 'Govt Project ($effectiveDept) · WO: ${_workOrderNoController.text.trim()}' : 'Private Infrastructure Project',
@@ -328,7 +440,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                     children: [
                       Expanded(
                         child: InkWell(
-                          onTap: () => setState(() => _projectType = 'PRIVATE'),
+                          onTap: () => _onProjectTypeChanged('PRIVATE'),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                             height: 44,
@@ -360,7 +472,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: InkWell(
-                          onTap: () => setState(() => _projectType = 'GOVERNMENT'),
+                          onTap: () => _onProjectTypeChanged('GOVERNMENT'),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                             height: 44,
@@ -402,42 +514,137 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: const Color(0xFFBFDBFE)),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Department *', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.ink)),
-                          const SizedBox(height: 6),
-                          DropdownButtonFormField<String>(
-                            initialValue: _department,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            ),
-                            items: kGovtDepartments.map((dept) {
-                              return DropdownMenuItem(
-                                value: dept['value']!,
-                                child: Text(dept['label']!, style: const TextStyle(fontSize: 13)),
-                              );
-                            }).toList(),
-                            onChanged: (v) {
-                              if (v != null) setState(() => _department = v);
-                            },
-                          ),
-                          if (_department == 'OTHER') ...[
-                            const SizedBox(height: 12),
-                            AppTextField(
-                              label: 'Specify Department Name *',
-                              controller: _customDepartmentController,
-                              hint: 'e.g. Maharashtra Metro Rail Corporation',
-                            ),
-                          ],
-                          const SizedBox(height: 12),
-                          AppTextField(
-                            label: 'Office name *',
-                            controller: _officeNameController,
-                            hint: 'e.g. Pune Metro Project Division / PWD Executive Office',
-                          ),
-                        ],
+                      child: Builder(
+                        builder: (context) {
+                          final l10n = AppLocalizations.of(context)!;
+                          final isEmptyState = !_isLoadingDepartments &&
+                              _departmentError == null &&
+                              _departments.isEmpty;
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'Department *',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.ink,
+                                    ),
+                                  ),
+                                  if (!_isLoadingDepartments &&
+                                      (_departmentError != null || _departments.isEmpty))
+                                    TextButton.icon(
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      onPressed: _loadDepartments,
+                                      icon: const Icon(Icons.refresh, size: 15, color: AppColors.primary700),
+                                      label: Text(
+                                        l10n.retryBtn,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.primary700,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              SearchableDropdownField<int>(
+                                key: ValueKey(
+                                  'searchable_dept_${_selectedDepartmentId}_${_departments.length}_${_departmentError != null}',
+                                ),
+                                label: 'Department *',
+                                value: _departmentsById.containsKey(_selectedDepartmentId)
+                                    ? _selectedDepartmentId
+                                    : null,
+                                hintText: isEmptyState
+                                    ? l10n.noDepartmentsAvailable
+                                    : l10n.selectDepartmentHint,
+                                items: _departments.map((d) => d.id).toList(),
+                                itemLabel: (id) => _departmentsById[id]?.name ?? '',
+                                itemSubtitle: (id) {
+                                  final dept = _departmentsById[id];
+                                  if (dept == null) return '';
+                                  return [
+                                    if (dept.division.isNotEmpty) dept.division,
+                                    if (dept.district.isNotEmpty) dept.district,
+                                  ].join(' • ');
+                                },
+                                enabled: !_isLoadingDepartments &&
+                                    _departmentError == null &&
+                                    _departments.isNotEmpty,
+                                isLoading: _isLoadingDepartments,
+                                loadingText: l10n.loadingDepartments,
+                                errorText: _departmentError,
+                                modalTitle: l10n.selectDepartmentHint,
+                                searchHint: l10n.searchDepartmentHint,
+                                noMatchesText: l10n.noMatchesFound,
+                                tryDifferentKeywordsText: l10n.tryDifferentKeywords,
+                                onChanged: (selectedId) {
+                                  final dept = selectedId != null ? _departmentsById[selectedId] : null;
+                                  setState(() {
+                                    _selectedDepartmentId = selectedId;
+                                    _selectedDepartment = dept;
+                                  });
+                                },
+                              ),
+                              if (isEmptyState) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  l10n.noDepartmentsAvailable,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.inkSecondary,
+                                  ),
+                                ),
+                              ],
+                              if (_selectedDepartment != null &&
+                                  (_selectedDepartment!.division.isNotEmpty ||
+                                      _selectedDepartment!.district.isNotEmpty)) ...[
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.account_balance_outlined,
+                                      size: 14,
+                                      color: AppColors.primary700,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        [
+                                          if (_selectedDepartment!.division.isNotEmpty)
+                                            _selectedDepartment!.division,
+                                          if (_selectedDepartment!.district.isNotEmpty)
+                                            _selectedDepartment!.district,
+                                        ].join(' • '),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: AppColors.inkSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              AppTextField(
+                                label: 'Office name *',
+                                controller: _officeNameController,
+                                hint: 'e.g. Pune Metro Project Division / PWD Executive Office',
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ],

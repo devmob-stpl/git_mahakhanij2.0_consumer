@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/api_error_localizer.dart';
 import '../../data/repositories/location_repository.dart';
 import '../../domain/location_models.dart';
 import '../../providers/session_provider.dart';
@@ -51,6 +52,7 @@ class LocationDropdownSection extends ConsumerStatefulWidget {
   final String? districtError;
   final String? talukaError;
   final String? villageCityError;
+  final int plotId;
 
   const LocationDropdownSection({
     super.key,
@@ -69,6 +71,7 @@ class LocationDropdownSection extends ConsumerStatefulWidget {
     this.districtError,
     this.talukaError,
     this.villageCityError,
+    this.plotId = 0,
   });
 
   @override
@@ -96,6 +99,8 @@ class _LocationDropdownSectionState
   bool _loadingDistricts = false;
   bool _loadingTalukas = false;
   bool _loadingVillageCities = false;
+  String? _villageCityLoadError;
+  int _villageCityRequestId = 0;
 
   @override
   void initState() {
@@ -160,6 +165,7 @@ class _LocationDropdownSectionState
       _selectedTaluka = null;
       _villageCities = [];
       _selectedVillageCity = null;
+      _villageCityLoadError = null;
     });
     final repo = ref.read(locationRepositoryProvider);
     final districts = await repo.getDistricts(stateId);
@@ -210,6 +216,7 @@ class _LocationDropdownSectionState
       _selectedTaluka = null;
       _villageCities = [];
       _selectedVillageCity = null;
+      _villageCityLoadError = null;
     });
 
     final repo = ref.read(locationRepositoryProvider);
@@ -250,24 +257,50 @@ class _LocationDropdownSectionState
 
   Future<void> _loadVillageCities(
       int districtId, int talukaId, bool isTown) async {
+    final requestId = ++_villageCityRequestId;
     setState(() {
       _loadingVillageCities = true;
       _villageCities = [];
       _selectedVillageCity = null;
+      _villageCityLoadError = null;
     });
 
-    final user = ref.read(sessionProvider).currentUser;
-    final userId = user != null ? int.tryParse(user.id) ?? 0 : 0;
+    var user = ref.read(sessionProvider).currentUser;
+    user ??= await ref.read(authRepositoryProvider).getCurrentUser();
+    final parsedUserId = int.tryParse(user?.id ?? '') ?? 0;
+    final userId = parsedUserId > 0 ? parsedUserId : (user?.consumerId ?? 0);
 
     final repo = ref.read(locationRepositoryProvider);
-    final items = await repo.getVillageCities(
+    final response = await repo.getCensusVillageTownDetails(
       districtId: districtId,
       talukaId: talukaId,
       isTown: isTown,
       userId: userId,
+      plotId: widget.plotId,
     );
 
-    if (!mounted) return;
+    if (!mounted || requestId != _villageCityRequestId) return;
+
+    if (!response.isSuccess) {
+      final l10n = AppLocalizations.of(context);
+      final errMsg = response.statusMessage.isNotEmpty
+          ? ApiErrorLocalizer.localize(
+              context,
+              response.statusMessage,
+              defaultMessage: l10n?.somethingWentWrong ?? 'Something went wrong. Please try again.',
+            )
+          : (l10n?.somethingWentWrong ?? 'Something went wrong. Please try again.');
+      setState(() {
+        _villageCities = [];
+        _selectedVillageCity = null;
+        _loadingVillageCities = false;
+        _villageCityLoadError = errMsg;
+      });
+      _notifyChange();
+      return;
+    }
+
+    final items = response.itemsForMode(isTown: isTown);
 
     VillageCityModel? matchedItem;
     try {
@@ -280,14 +313,23 @@ class _LocationDropdownSectionState
       matchedItem = null;
     }
 
-
     setState(() {
       _villageCities = items;
       _selectedVillageCity = matchedItem;
       _loadingVillageCities = false;
+      _villageCityLoadError = null;
     });
 
     _notifyChange();
+  }
+
+  void _retryLoadVillageCities() {
+    if (_selectedDistrict == null) return;
+    if (_isTown) {
+      _loadVillageCities(_selectedDistrict!.id, 0, _isTown);
+    } else if (_selectedTaluka != null) {
+      _loadVillageCities(_selectedDistrict!.id, _selectedTaluka!.id, _isTown);
+    }
   }
 
   void _onCategoryChanged(String newCat) {
@@ -297,6 +339,7 @@ class _LocationDropdownSectionState
       _selectedVillageCity = null;
       _villageCities = [];
       _selectedTaluka = null;
+      _villageCityLoadError = null;
     });
 
     if (_isTown) {
@@ -588,34 +631,95 @@ class _LocationDropdownSectionState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(villageCityLabel,
-                          style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.ink)),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              villageCityLabel,
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.ink),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (!isVillageCityDisabled &&
+                              !_loadingVillageCities &&
+                              (_villageCityLoadError != null || _villageCities.isEmpty))
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: _retryLoadVillageCities,
+                              child: Text(
+                                l10n.retryBtn,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primary700,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: 6),
-                      SearchableDropdownField<VillageCityModel>(
-                        key: ValueKey('searchable_village_city_${_category}_${_selectedDistrict?.id}_${_selectedTaluka?.id}_${_selectedVillageCity?.id}_$isVillageCityDisabled'),
-                        label: villageCityLabel,
-                        value: isVillageCityDisabled ? null : _selectedVillageCity,
-                        hintText: villageCityHint,
-                        items: isVillageCityDisabled ? [] : _villageCities,
-                        itemLabel: (v) => v.name,
-                        enabled: !isVillageCityDisabled,
-                        isLoading: _loadingVillageCities,
-                        loadingText: l10n.loading,
-                        errorText: widget.villageCityError,
-                        modalTitle: villageCityHint,
-                        searchHint: _isTown ? l10n.searchCityHint : l10n.searchVillageHint,
-                        noMatchesText: l10n.noMatchesFound,
-                        tryDifferentKeywordsText: l10n.tryDifferentKeywords,
-                        onChanged: isVillageCityDisabled
-                            ? null
-                            : (newVc) {
-                                if (newVc == null) return;
-                                setState(() => _selectedVillageCity = newVc);
-                                _notifyChange();
-                              },
+                      Builder(
+                        builder: (context) {
+                          final isVillageCityEmpty = !isVillageCityDisabled &&
+                              !_loadingVillageCities &&
+                              _villageCityLoadError == null &&
+                              _villageCities.isEmpty;
+                          final canSelectVillageCity = !isVillageCityDisabled &&
+                              !_loadingVillageCities &&
+                              _villageCityLoadError == null &&
+                              _villageCities.isNotEmpty;
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SearchableDropdownField<VillageCityModel>(
+                                key: ValueKey(
+                                  'searchable_village_city_${_category}_${_selectedDistrict?.id}_${_selectedTaluka?.id}_${_selectedVillageCity?.id}_${_villageCities.length}_${_villageCityLoadError != null}_$isVillageCityDisabled',
+                                ),
+                                label: villageCityLabel,
+                                value: isVillageCityDisabled ? null : _selectedVillageCity,
+                                hintText: isVillageCityEmpty
+                                    ? l10n.noDataAvailable
+                                    : villageCityHint,
+                                items: isVillageCityDisabled ? [] : _villageCities,
+                                itemLabel: (v) => v.name,
+                                enabled: canSelectVillageCity,
+                                isLoading: _loadingVillageCities,
+                                loadingText: l10n.loading,
+                                errorText: widget.villageCityError ?? _villageCityLoadError,
+                                modalTitle: villageCityHint,
+                                searchHint: _isTown ? l10n.searchCityHint : l10n.searchVillageHint,
+                                noMatchesText: l10n.noMatchesFound,
+                                tryDifferentKeywordsText: l10n.tryDifferentKeywords,
+                                onChanged: canSelectVillageCity
+                                    ? (newVc) {
+                                        if (newVc == null) return;
+                                        setState(() => _selectedVillageCity = newVc);
+                                        _notifyChange();
+                                      }
+                                    : null,
+                              ),
+                              if (isVillageCityEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  l10n.noDataAvailable,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.inkMuted,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),

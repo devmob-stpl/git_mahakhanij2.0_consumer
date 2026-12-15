@@ -12,17 +12,17 @@ class ApiEndpoints {
   // ===========================================================================
   
   // Demo Environment Base URLs
-  static String demoMineralProjectBaseUrl = 'https://mineral-project.mahakhanij.in';
-  static String demoMineralMappingBaseUrl = 'https://mineral-mapping.mahakhanij.in';
-  static String demoMasterBaseUrl = 'https://master.mahakhanij.in';
-  static String demoMahaServiceBaseUrl = 'https://mahaservice.mahakhanij.in/service.asmx';
-  static String demoBaseUrl = 'https://mineral-mapping.mahakhanij.in';
+  static String demoMineralProjectBaseUrl = 'https://demo-mineral-project.mahakhanij.in';
+  static String demoMineralMappingBaseUrl = 'https://demo-mineral-mapping.mahakhanij.in';
+  static String demoMasterBaseUrl = 'https://demo-master.mahakhanij.in';
+  static String demoMahaServiceBaseUrl = 'https://maha-service.mahakhanij.in';
+  static String demoBaseUrl = 'https://demo-mineral-mapping.mahakhanij.in';
 
   // Live / Production Environment Base URLs
   static String liveMineralProjectBaseUrl = 'https://mahakhanij.maharashtra.gov.in';
   static String liveMineralMappingBaseUrl = 'https://mahakhanij.maharashtra.gov.in';
   static String liveMasterBaseUrl = 'https://mahakhanij.maharashtra.gov.in';
-  static String liveMahaServiceBaseUrl = 'https://mahakhanij.maharashtra.gov.in/mahaservice/service.asmx';
+  static String liveMahaServiceBaseUrl = 'https://mahakhanij.maharashtra.gov.in';
   static String liveBaseUrl = 'https://mahakhanij.maharashtra.gov.in';
 
   // Dynamic Base URL getters evaluated at runtime based on active environment
@@ -156,6 +156,14 @@ class ApiEndpoints {
   }) =>
       '$getConsumerProject1?Id=$projectId&ConsumerId=$userId';
 
+  static String get getDepartmentByOrgId =>
+      '$masterBaseUrl/master/departments/get-department-by-orgid';
+  static String getDepartmentByOrgIdUrl({
+    required int userId,
+    required int organizationId,
+  }) =>
+      '$getDepartmentByOrgId?UserId=$userId&OrganizationId=$organizationId';
+
 
   static String get organizations => '$baseUrl/organizations';
   static String organizationById(String id) => '$baseUrl/organizations/$id';
@@ -170,13 +178,17 @@ class ApiEndpoints {
       '$masterBaseUrl/master/districts/GetDistrictByStateId/$stateId';
   static String getTalukasUrl(int districtId) =>
       '$masterBaseUrl/master/talukas/GetTalukaByDistrictId/$districtId';
+  static String get getCensusVillageTownDetails =>
+      '$mahaServiceBaseUrl/maha-service/master/get-census-village-town-details';
+
   static String getCensusDataUrl({
     required int districtId,
     required int talukaId,
     required bool isTown,
     int userId = 0,
+    int plotId = 0,
   }) =>
-      '$mahaServiceBaseUrl/GetCensusVillageTownDetails_1_7?DistrictId=$districtId&TalukaId=$talukaId&IsTown=${isTown ? 1 : 0}&UserId=$userId&VillageUpdatedDate=&TownUpdatedDate=&PlotId=0&ReceiverPlotUpdatedDate=';
+      '$getCensusVillageTownDetails?UserId=$userId&IsTown=${isTown ? 1 : 0}&DistrictId=$districtId&TalukaId=$talukaId&PlotId=$plotId';
 
   // Minerals & Stock Points
   static String get minerals => '$baseUrl/minerals';

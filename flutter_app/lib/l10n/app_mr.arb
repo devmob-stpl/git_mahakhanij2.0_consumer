@@ -552,5 +552,10 @@
   "siteInventory": "साइट इन्व्हेंटरी",
   "materialTransfers": "साठा हस्तांतरण",
   "purchaseOrders": "खरेदी आदेश",
-  "supervisors": "पर्यवेक्षक"
+  "supervisors": "पर्यवेक्षक",
+  "selectDepartmentHint": "विभाग निवडा",
+  "searchDepartmentHint": "विभाग शोधा...",
+  "loadingDepartments": "विभाग लोड होत आहेत...",
+  "noDepartmentsAvailable": "कोणतेही विभाग उपलब्ध नाहीत.",
+  "failedToLoadDepartments": "विभाग लोड करण्यात अयशस्वी. कृपया पुन्हा प्रयत्न करा."
 }

@@ -615,5 +615,10 @@
   "inventoryBalanceNotFound": "Inventory balance not found.",
   "aadhaarLabel": "Aadhaar",
   "speedUnitKmH": "km/h",
-  "unitBrass": "Brass"
+  "unitBrass": "Brass",
+  "selectDepartmentHint": "Select Department",
+  "searchDepartmentHint": "Search department...",
+  "loadingDepartments": "Loading departments...",
+  "noDepartmentsAvailable": "No departments available.",
+  "failedToLoadDepartments": "Failed to load departments. Please try again."
 }

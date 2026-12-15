@@ -44,6 +44,7 @@ class ConsumerProfileData {
   final bool? isAdharKycRequired;
   final bool? isGSTKycRequired;
   final bool? isKycCompleted;
+  final int? organizationId;
 
   const ConsumerProfileData({
     required this.id,
@@ -88,6 +89,7 @@ class ConsumerProfileData {
     this.isAdharKycRequired,
     this.isGSTKycRequired,
     this.isKycCompleted,
+    this.organizationId,
   });
 
   ConsumerProfileData copyWith({
@@ -128,6 +130,7 @@ class ConsumerProfileData {
     bool? isAdharKycRequired,
     bool? isGSTKycRequired,
     bool? isKycCompleted,
+    int? organizationId,
   }) {
     return ConsumerProfileData(
       id: id,
@@ -172,6 +175,7 @@ class ConsumerProfileData {
       isAdharKycRequired: isAdharKycRequired ?? this.isAdharKycRequired,
       isGSTKycRequired: isGSTKycRequired ?? this.isGSTKycRequired,
       isKycCompleted: isKycCompleted ?? this.isKycCompleted,
+      organizationId: organizationId ?? this.organizationId,
     );
   }
 
@@ -263,6 +267,9 @@ class ConsumerProfileData {
       isAdharKycRequired: json['isAdharKycRequired'] == true || json['isAdharKycRequired']?.toString().toLowerCase() == 'true',
       isGSTKycRequired: json['isGSTKycRequired'] == true || json['isGSTKycRequired']?.toString().toLowerCase() == 'true',
       isKycCompleted: json['isKycCompleted'] == true || json['isKycCompleted']?.toString().toLowerCase() == 'true',
+      organizationId: (json['organizationId'] ?? json['orgId']) is int
+          ? (json['organizationId'] ?? json['orgId']) as int
+          : int.tryParse((json['organizationId'] ?? json['orgId'])?.toString() ?? ''),
     );
   }
 
@@ -309,6 +316,7 @@ class ConsumerProfileData {
     'isAdharKycRequired': isAdharKycRequired,
     'isGSTKycRequired': isGSTKycRequired,
     'isKycCompleted': isKycCompleted,
+    if (organizationId != null) 'organizationId': organizationId,
   };
 }
 

@@ -349,3 +349,87 @@ class ConsumerProjectApiResponse {
     );
   }
 }
+
+class DepartmentModel {
+  final int id;
+  final String name;
+  final int divisionId;
+  final int districtId;
+  final String division;
+  final String district;
+
+  const DepartmentModel({
+    required this.id,
+    required this.name,
+    required this.divisionId,
+    required this.districtId,
+    required this.division,
+    required this.district,
+  });
+
+  factory DepartmentModel.fromJson(Map<String, dynamic> json) {
+    return DepartmentModel(
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse(json['id']?.toString() ?? '') ?? 0,
+      name: json['name']?.toString().trim() ?? '',
+      divisionId: json['divisionId'] is int
+          ? json['divisionId'] as int
+          : int.tryParse(json['divisionId']?.toString() ?? '') ?? 0,
+      districtId: json['districtId'] is int
+          ? json['districtId'] as int
+          : int.tryParse(json['districtId']?.toString() ?? '') ?? 0,
+      division: json['division']?.toString().trim() ?? '',
+      district: json['district']?.toString().trim() ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'divisionId': divisionId,
+    'districtId': districtId,
+    'division': division,
+    'district': district,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DepartmentModel && runtimeType == other.runtimeType && id == other.id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
+class DepartmentApiResponse {
+  final String statusCode;
+  final String statusMessage;
+  final List<DepartmentModel> departments;
+
+  const DepartmentApiResponse({
+    required this.statusCode,
+    required this.statusMessage,
+    this.departments = const [],
+  });
+
+  bool get isSuccess => statusCode == '200' || statusCode == '200.0';
+
+  factory DepartmentApiResponse.fromJson(Map<String, dynamic> json) {
+    final raw = json['responseData'];
+    List<DepartmentModel> list = [];
+    if (raw is List) {
+      list = raw
+          .whereType<Map>()
+          .map((item) => DepartmentModel.fromJson(Map<String, dynamic>.from(item)))
+          .where((d) => d.id > 0 && d.name.isNotEmpty)
+          .toList();
+    }
+
+    return DepartmentApiResponse(
+      statusCode: json['statusCode']?.toString() ?? '500',
+      statusMessage: json['statusMessage']?.toString() ?? '',
+      departments: list,
+    );
+  }
+}

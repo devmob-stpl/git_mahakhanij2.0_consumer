@@ -1747,4 +1747,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unitBrass => 'Brass';
+
+  @override
+  String get selectDepartmentHint => 'Select Department';
+
+  @override
+  String get searchDepartmentHint => 'Search department...';
+
+  @override
+  String get loadingDepartments => 'Loading departments...';
+
+  @override
+  String get noDepartmentsAvailable => 'No departments available.';
+
+  @override
+  String get failedToLoadDepartments =>
+      'Failed to load departments. Please try again.';
 }

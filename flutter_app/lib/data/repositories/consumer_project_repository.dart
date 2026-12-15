@@ -64,6 +64,11 @@ abstract class ConsumerProjectRepository {
     required int projectId,
   });
 
+  Future<DepartmentApiResponse> getDepartmentsByOrgId({
+    required int userId,
+    required int organizationId,
+  });
+
   Future<SaveUpdateProjectResponse> saveUpdateProject(Map<String, dynamic> projectData);
 }
 
@@ -209,6 +214,85 @@ class ConsumerProjectRepositoryImpl implements ConsumerProjectRepository {
       pageCount: 1,
       totalCount: '0',
     );
+  }
+
+  @override
+  Future<DepartmentApiResponse> getDepartmentsByOrgId({
+    required int userId,
+    required int organizationId,
+  }) async {
+    if (!await NetworkChecker.checkOrNotify()) {
+      return DepartmentApiResponse(
+        statusCode: 'NoInternet',
+        statusMessage: ApiErrorLocalizer.currentLocalizations.noInternetConnection,
+      );
+    }
+
+    try {
+      final url = ApiEndpoints.getDepartmentByOrgIdUrl(
+        userId: userId,
+        organizationId: organizationId,
+      );
+      final response = await _dio.get(url);
+      final data = asResponseMap(response.data);
+
+      if (data != null) {
+        final parsed = DepartmentApiResponse.fromJson(data);
+        return DepartmentApiResponse(
+          statusCode: parsed.statusCode,
+          statusMessage: ApiErrorLocalizer.localizeCurrent(
+            parsed.statusMessage,
+            defaultMessage: parsed.statusMessage,
+          ),
+          departments: parsed.isSuccess ? parsed.departments : const [],
+        );
+      }
+
+      return DepartmentApiResponse(
+        statusCode: '500',
+        statusMessage: ApiErrorLocalizer.currentLocalizations.invalidResponseFromServer,
+      );
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout) {
+        NetworkChecker.showOfflineMessage();
+        return DepartmentApiResponse(
+          statusCode: 'NoInternet',
+          statusMessage: ApiErrorLocalizer.currentLocalizations.noInternetConnection,
+        );
+      }
+      if (e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout) {
+        return DepartmentApiResponse(
+          statusCode: '408',
+          statusMessage: ApiErrorLocalizer.currentLocalizations.connectionTimeout,
+        );
+      }
+      if (e.response?.data != null) {
+        try {
+          final errData = asResponseMap(e.response!.data);
+          if (errData != null) {
+            final parsed = DepartmentApiResponse.fromJson(errData);
+            return DepartmentApiResponse(
+              statusCode: parsed.statusCode,
+              statusMessage: ApiErrorLocalizer.localizeCurrent(
+                parsed.statusMessage,
+                defaultMessage: ApiErrorLocalizer.currentLocalizations.somethingWentWrong,
+              ),
+            );
+          }
+        } catch (_) {}
+      }
+      return DepartmentApiResponse(
+        statusCode: e.response?.statusCode?.toString() ?? '500',
+        statusMessage: ApiErrorLocalizer.currentLocalizations.serverErrorTryAgain,
+      );
+    } catch (_) {
+      return DepartmentApiResponse(
+        statusCode: '500',
+        statusMessage: ApiErrorLocalizer.currentLocalizations.somethingWentWrong,
+      );
+    }
   }
 
   @override

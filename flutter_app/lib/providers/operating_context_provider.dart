@@ -55,7 +55,7 @@ class OperatingContextNotifier extends StateNotifier<OperatingContextState> {
 
   Future<void> _initScope() async {
     final user = _ref.read(sessionProvider).currentUser;
-    final orgId = user?.organizationId ?? 'org-001';
+    final orgId = user?.organizationId ?? '0';
 
     try {
       final org = await _orgRepo.getOrganization(orgId);

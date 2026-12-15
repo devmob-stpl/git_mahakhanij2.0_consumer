@@ -115,6 +115,7 @@ class LoginResponseData {
   final int isCompulsoryVerification;
   final bool isPanVerified;
   final int consumerType;
+  final int? organizationId;
 
   const LoginResponseData({
     required this.app,
@@ -127,9 +128,11 @@ class LoginResponseData {
     required this.isCompulsoryVerification,
     required this.isPanVerified,
     required this.consumerType,
+    this.organizationId,
   });
 
   factory LoginResponseData.fromJson(Map<String, dynamic> json) {
+    final rawOrgId = json['organizationId'] ?? json['orgId'];
     return LoginResponseData(
       app: json['app']?.toString() ?? 'Consumer',
       token: json['token']?.toString() ?? '',
@@ -141,6 +144,7 @@ class LoginResponseData {
       isCompulsoryVerification: json['isCompulsoryVerification'] is int ? json['isCompulsoryVerification'] as int : int.tryParse(json['isCompulsoryVerification']?.toString() ?? '') ?? 0,
       isPanVerified: json['isPanVerified'] == true || json['isPanVerified']?.toString().toLowerCase() == 'true',
       consumerType: json['consumerType'] is int ? json['consumerType'] as int : int.tryParse(json['consumerType']?.toString() ?? '') ?? 0,
+      organizationId: rawOrgId is int ? rawOrgId : int.tryParse(rawOrgId?.toString() ?? ''),
     );
   }
 
@@ -155,6 +159,7 @@ class LoginResponseData {
     'isCompulsoryVerification': isCompulsoryVerification,
     'isPanVerified': isPanVerified,
     'consumerType': consumerType,
+    if (organizationId != null) 'organizationId': organizationId,
   };
 }
 
@@ -167,6 +172,7 @@ class LoginConsumerProfileSummary {
   final bool isAdharKycRequired;
   final bool isGstKycRequired;
   final bool isKycRequired;
+  final int? organizationId;
 
   const LoginConsumerProfileSummary({
     required this.id,
@@ -177,9 +183,11 @@ class LoginConsumerProfileSummary {
     this.isAdharKycRequired = false,
     this.isGstKycRequired = false,
     this.isKycRequired = false,
+    this.organizationId,
   });
 
   factory LoginConsumerProfileSummary.fromJson(Map<String, dynamic> json) {
+    final rawOrgId = json['organizationId'] ?? json['orgId'];
     return LoginConsumerProfileSummary(
       id: json['id'] is int ? json['id'] as int : int.tryParse(json['id']?.toString() ?? '') ?? 0,
       name: json['name']?.toString() ?? '',
@@ -189,6 +197,7 @@ class LoginConsumerProfileSummary {
       isAdharKycRequired: json['isAdharKycRequired'] == true || json['isAdharKycRequired']?.toString().toLowerCase() == 'true',
       isGstKycRequired: json['isGSTKycRequired'] == true || json['isGSTKycRequired']?.toString().toLowerCase() == 'true',
       isKycRequired: json['isKycRequired'] == true || json['isKycRequired']?.toString().toLowerCase() == 'true',
+      organizationId: rawOrgId is int ? rawOrgId : int.tryParse(rawOrgId?.toString() ?? ''),
     );
   }
 
@@ -201,6 +210,7 @@ class LoginConsumerProfileSummary {
     'isAdharKycRequired': isAdharKycRequired,
     'isGSTKycRequired': isGstKycRequired,
     'isKycRequired': isKycRequired,
+    if (organizationId != null) 'organizationId': organizationId,
   };
 }
 

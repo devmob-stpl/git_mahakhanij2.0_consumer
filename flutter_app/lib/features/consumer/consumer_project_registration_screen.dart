@@ -263,7 +263,7 @@ class _ConsumerProjectRegistrationScreenState
       if (response.isSuccess) {
         final newProj = Project(
           id: 'cons-site-${DateTime.now().millisecondsSinceEpoch}',
-          organizationId: curUser?.id ?? 'user-con-001',
+          organizationId: curUser?.id ?? '0',
           name: _nameController.text.trim(),
           code: "",
           description: 'Private Consumer Delivery Site',
