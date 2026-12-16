@@ -380,7 +380,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get scanAnotherCode => 'दुसरा कोड स्कॅन करा';
 
   @override
-  String get viewAllReceivedDeliveries => 'सर्व प्राप्त डिजीटीपी वितरणे पहा';
+  String get viewAllReceivedDeliveries => 'सर्व प्राप्त डिजीटीपी पहा';
 
   @override
   String get materialReceivedSuccess => 'गौण खनिज यशस्वीरित्या प्राप्त झाली!';
@@ -438,7 +438,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get loginBtn => 'लॉगिन करा';
 
   @override
-  String get newMemberMsg => 'नवीन वापरकर्ता? ';
+  String get newMemberMsg => 'नवीन ग्राहक? ';
 
   @override
   String get signUpLink => 'नोंदणी करा';
@@ -1204,7 +1204,7 @@ class AppLocalizationsMr extends AppLocalizations {
       'चौकशी प्रतिसाद यशस्वीरित्या सबमिट केला!';
 
   @override
-  String get mineralStoneAgg20Basalt => 'खडी २० मिमी (बेसाल्ट)';
+  String get mineralStoneAgg20Basalt => 'खडी 20 मिमी (बेसाल्ट)';
 
   @override
   String get appBlocked => 'ॲप ब्लॉक केले';
@@ -1351,20 +1351,20 @@ class AppLocalizationsMr extends AppLocalizations {
   String get enterContactPersonNameHint => 'संपर्क व्यक्तीचे नाव प्रविष्ट करा';
 
   @override
-  String get enterTenDigitMobileHint => '१० अंकी मोबाईल नंबर प्रविष्ट करा';
+  String get enterTenDigitMobileHint => '10 अंकी मोबाईल नंबर प्रविष्ट करा';
 
   @override
-  String get enterTwelveDigitAadhaarHint => '१२ अंकी आधार नंबर प्रविष्ट करा';
+  String get enterTwelveDigitAadhaarHint => '12 अंकी आधार नंबर प्रविष्ट करा';
 
   @override
   String get emailRequired => 'ईमेल आयडी आवश्यक आहे.';
 
   @override
-  String get enterValidAadhaarNumber => 'वैध १२ अंकी आधार नंबर प्रविष्ट करा.';
+  String get enterValidAadhaarNumber => 'वैध 12 अंकी आधार नंबर प्रविष्ट करा.';
 
   @override
   String get aadhaarCannotStartWithZeroOrOne =>
-      'आधार नंबर ० किंवा १ ने सुरू होऊ शकत नाही.';
+      'आधार नंबर 0 किंवा 1 ने सुरू होऊ शकत नाही.';
 
   @override
   String get aadhaarAlreadyRegistered =>
@@ -1372,11 +1372,11 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get invalidAadhaarNumber =>
-      'अवैध आधार नंबर प्रविष्ट केला आहे. कृपया तपासा आणि पुन्हा प्रयत्न करा.';
+      'अवैध आधार क्रमांक प्रविष्ट केला आहे. कृपया तपासा आणि पुन्हा प्रयत्न करा.';
 
   @override
   String get aadhaarSendOtpFailed =>
-      'आधार नोंदणीकृत मोबाईल नंबरवर ओटीपी पाठवण्यात अयशस्वी.';
+      'आधार नोंदणीकृत मोबाईल नंबरावर ओटीपी पाठवण्यात अयशस्वी.';
 
   @override
   String get contactPersonAadhaarVerificationTitle =>
@@ -1405,16 +1405,16 @@ class AppLocalizationsMr extends AppLocalizations {
   String get resendOtpBtn => 'ओटीपी पुन्हा पाठवा';
 
   @override
-  String get enterSixDigitOtpHint => '६ अंकी ओटीपी प्रविष्ट करा';
+  String get enterSixDigitOtpHint => '6 अंकी ओटीपी प्रविष्ट करा';
 
   @override
-  String get enterValidAadhaarOtp => 'वैध ६ अंकी आधार ओटीपी प्रविष्ट करा.';
+  String get enterValidAadhaarOtp => 'वैध 6 अंकी आधार ओटीपी प्रविष्ट करा.';
 
   @override
-  String get panNoOptionalLabel => 'पॅन नं. (पर्यायी)';
+  String get panNoOptionalLabel => 'पॅन क्र. (पर्यायी)';
 
   @override
-  String get enterTenDigitPan => '१० अंकी पॅन प्रविष्ट करा';
+  String get enterTenDigitPan => '10 अंकी पॅन प्रविष्ट करा';
 
   @override
   String get uploadPanDocOptional => 'पॅन दस्तऐवज अपलोड करा (पर्यायी)';

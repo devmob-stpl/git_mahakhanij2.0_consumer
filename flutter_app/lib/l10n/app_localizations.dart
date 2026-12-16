@@ -829,7 +829,7 @@ abstract class AppLocalizations {
   /// No description provided for @viewAllReceivedDeliveries.
   ///
   /// In en, this message translates to:
-  /// **'View All Received DigiTP Deliveries'**
+  /// **'View All Received DigiTP'**
   String get viewAllReceivedDeliveries;
 
   /// No description provided for @materialReceivedSuccess.
@@ -937,7 +937,7 @@ abstract class AppLocalizations {
   /// No description provided for @newMemberMsg.
   ///
   /// In en, this message translates to:
-  /// **'New Member? '**
+  /// **'New Consumer? '**
   String get newMemberMsg;
 
   /// No description provided for @signUpLink.

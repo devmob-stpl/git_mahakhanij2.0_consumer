@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/utils/unit_localizer.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../providers/consumer_digitp_provider.dart';
@@ -151,7 +152,7 @@ class _ConsumerDashboardState extends ConsumerState<ConsumerDashboard> with Widg
             status: item.invoiceStatus ?? '-',
             destination: item.destination ?? '-',
             mineralName: item.materialType ?? '-',
-            quantity: '${item.quantity ?? 0} ${item.mineralUnit ?? '-'}',
+            quantity: '${item.quantity ?? 0} ${UnitLocalizer.localize(item.mineralUnit, l10n.localeName) ?? '-'}',
             rawItem: item,
             onViewDigiTp: () => showDigiTpPassModal(context, item: item),
           ),
@@ -167,7 +168,7 @@ class _ConsumerDashboardState extends ConsumerState<ConsumerDashboard> with Widg
             status: item.invoiceStatus ?? '-',
             destination: item.destination ?? '-',
             mineralName: item.materialType ?? '-',
-            quantity: '${item.quantity ?? 0} ${item.mineralUnit ?? '-'}',
+            quantity: '${item.quantity ?? 0} ${UnitLocalizer.localize(item.mineralUnit, l10n.localeName) ?? '-'}',
             onTrackVehicle: () => context.push('/deliveries/${item.invoiceNo}/live-tracking?vehicleNo=${item.vehicleNo ?? item.invoiceNo}'),
             onViewDigiTp: () => showDigiTpPassModal(context, item: item),
           ),

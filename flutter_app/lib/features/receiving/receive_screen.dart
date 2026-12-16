@@ -189,10 +189,9 @@ class _ReceiveScreenState extends ConsumerState<ReceiveScreen> {
             FilteringTextInputFormatter.digitsOnly,
             LengthLimitingTextInputFormatter(10),
           ],
-          decoration: InputDecoration(
-            hintText: AppLocalizations.of(context)!.enterDigiTpNumberHint,
+          decoration: const InputDecoration(
             isDense: true,
-            border: const OutlineInputBorder(),
+            border: OutlineInputBorder(),
           ),
         ),
         actions: [
