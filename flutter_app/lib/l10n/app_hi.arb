@@ -557,5 +557,12 @@
   "searchDepartmentHint": "विभाग खोजें...",
   "loadingDepartments": "विभाग लोड हो रहे हैं...",
   "noDepartmentsAvailable": "कोई विभाग उपलब्ध नहीं है।",
-  "failedToLoadDepartments": "विभाग लोड करने में विफल। कृपया पुनः प्रयास करें।"
+  "failedToLoadDepartments": "विभाग लोड करने में विफल। कृपया पुनः प्रयास करें।",
+  "selectOfficeHint": "कार्यालय चुनें",
+  "searchOfficeHint": "कार्यालय खोजें...",
+  "loadingOffices": "कार्यालय लोड हो रहे हैं...",
+  "noOfficesAvailable": "चयनित विभाग के लिए कोई कार्यालय उपलब्ध नहीं है।",
+  "failedToLoadOffices": "कार्यालय लोड करने में विफल। कृपया पुनः प्रयास करें।",
+  "selectDepartmentFirstHint": "पहले विभाग चुनें",
+  "errSelectOfficeName": "जारी करने वाला / प्रभाग कार्यालय चुनें।"
 }

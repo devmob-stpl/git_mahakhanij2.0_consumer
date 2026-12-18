@@ -3381,6 +3381,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to load departments. Please try again.'**
   String get failedToLoadDepartments;
+
+  /// No description provided for @selectOfficeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Office'**
+  String get selectOfficeHint;
+
+  /// No description provided for @searchOfficeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search office...'**
+  String get searchOfficeHint;
+
+  /// No description provided for @loadingOffices.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading offices...'**
+  String get loadingOffices;
+
+  /// No description provided for @noOfficesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No offices available for selected department.'**
+  String get noOfficesAvailable;
+
+  /// No description provided for @failedToLoadOffices.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load offices. Please try again.'**
+  String get failedToLoadOffices;
+
+  /// No description provided for @selectDepartmentFirstHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select department first'**
+  String get selectDepartmentFirstHint;
+
+  /// No description provided for @errSelectOfficeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the issuing / division office.'**
+  String get errSelectOfficeName;
 }
 
 class _AppLocalizationsDelegate

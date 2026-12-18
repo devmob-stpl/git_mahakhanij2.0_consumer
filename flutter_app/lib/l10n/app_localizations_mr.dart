@@ -1761,4 +1761,27 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get failedToLoadDepartments =>
       'विभाग लोड करण्यात अयशस्वी. कृपया पुन्हा प्रयत्न करा.';
+
+  @override
+  String get selectOfficeHint => 'कार्यालय निवडा';
+
+  @override
+  String get searchOfficeHint => 'कार्यालय शोधा...';
+
+  @override
+  String get loadingOffices => 'कार्यालय लोड होत आहेत...';
+
+  @override
+  String get noOfficesAvailable =>
+      'निवडलेल्या विभागासाठी कोणतेही कार्यालय उपलब्ध नाही.';
+
+  @override
+  String get failedToLoadOffices =>
+      'कार्यालय लोड करण्यात अयशस्वी. कृपया पुन्हा प्रयत्न करा.';
+
+  @override
+  String get selectDepartmentFirstHint => 'प्रथम विभाग निवडा';
+
+  @override
+  String get errSelectOfficeName => 'जारी करणारे / विभाग कार्यालय निवडा.';
 }

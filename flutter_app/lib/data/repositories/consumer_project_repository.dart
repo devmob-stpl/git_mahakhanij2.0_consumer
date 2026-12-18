@@ -64,6 +64,10 @@ abstract class ConsumerProjectRepository {
     required int projectId,
   });
 
+  Future<OrganizationApiResponse> getOrganizations({
+    required int userId,
+  });
+
   Future<DepartmentApiResponse> getDepartmentsByOrgId({
     required int userId,
     required int organizationId,
@@ -216,27 +220,109 @@ class ConsumerProjectRepositoryImpl implements ConsumerProjectRepository {
     );
   }
 
-  @override
-  Future<DepartmentApiResponse> getDepartmentsByOrgId({
-    required int userId,
-    required int organizationId,
+  Future<T> _getWithErrorHandling<T>({
+    required String url,
+    required T Function(Map<String, dynamic> json) onSuccess,
+    required T Function(String statusCode, String statusMessage) onError,
   }) async {
     if (!await NetworkChecker.checkOrNotify()) {
-      return DepartmentApiResponse(
-        statusCode: 'NoInternet',
-        statusMessage: ApiErrorLocalizer.currentLocalizations.noInternetConnection,
+      return onError(
+        'NoInternet',
+        ApiErrorLocalizer.currentLocalizations.noInternetConnection,
       );
     }
 
     try {
-      final url = ApiEndpoints.getDepartmentByOrgIdUrl(
-        userId: userId,
-        organizationId: organizationId,
-      );
       final response = await _dio.get(url);
       final data = asResponseMap(response.data);
 
       if (data != null) {
+        return onSuccess(data);
+      }
+
+      return onError(
+        '500',
+        ApiErrorLocalizer.currentLocalizations.invalidResponseFromServer,
+      );
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout) {
+        NetworkChecker.showOfflineMessage();
+        return onError(
+          'NoInternet',
+          ApiErrorLocalizer.currentLocalizations.noInternetConnection,
+        );
+      }
+      if (e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout) {
+        return onError(
+          '408',
+          ApiErrorLocalizer.currentLocalizations.connectionTimeout,
+        );
+      }
+      if (e.response?.data != null) {
+        try {
+          final errData = asResponseMap(e.response!.data);
+          if (errData != null) {
+            final statusCode = errData['statusCode']?.toString() ?? '500';
+            final rawMsg = errData['statusMessage']?.toString();
+            return onError(
+              statusCode,
+              ApiErrorLocalizer.localizeCurrent(
+                rawMsg,
+                defaultMessage: ApiErrorLocalizer.currentLocalizations.somethingWentWrong,
+              ),
+            );
+          }
+        } catch (_) {}
+      }
+      return onError(
+        e.response?.statusCode?.toString() ?? '500',
+        ApiErrorLocalizer.currentLocalizations.serverErrorTryAgain,
+      );
+    } catch (_) {
+      return onError(
+        '500',
+        ApiErrorLocalizer.currentLocalizations.somethingWentWrong,
+      );
+    }
+  }
+
+  @override
+  Future<OrganizationApiResponse> getOrganizations({
+    required int userId,
+  }) {
+    return _getWithErrorHandling(
+      url: ApiEndpoints.getOrganizationUrl(userId: userId),
+      onSuccess: (data) {
+        final parsed = OrganizationApiResponse.fromJson(data);
+        return OrganizationApiResponse(
+          statusCode: parsed.statusCode,
+          statusMessage: ApiErrorLocalizer.localizeCurrent(
+            parsed.statusMessage,
+            defaultMessage: parsed.statusMessage,
+          ),
+          organizations: parsed.isSuccess ? parsed.organizations : const [],
+        );
+      },
+      onError: (statusCode, statusMessage) => OrganizationApiResponse(
+        statusCode: statusCode,
+        statusMessage: statusMessage,
+      ),
+    );
+  }
+
+  @override
+  Future<DepartmentApiResponse> getDepartmentsByOrgId({
+    required int userId,
+    required int organizationId,
+  }) {
+    return _getWithErrorHandling(
+      url: ApiEndpoints.getDepartmentByOrgIdUrl(
+        userId: userId,
+        organizationId: organizationId,
+      ),
+      onSuccess: (data) {
         final parsed = DepartmentApiResponse.fromJson(data);
         return DepartmentApiResponse(
           statusCode: parsed.statusCode,
@@ -246,53 +332,12 @@ class ConsumerProjectRepositoryImpl implements ConsumerProjectRepository {
           ),
           departments: parsed.isSuccess ? parsed.departments : const [],
         );
-      }
-
-      return DepartmentApiResponse(
-        statusCode: '500',
-        statusMessage: ApiErrorLocalizer.currentLocalizations.invalidResponseFromServer,
-      );
-    } on DioException catch (e) {
-      if (e.type == DioExceptionType.connectionError ||
-          e.type == DioExceptionType.connectionTimeout) {
-        NetworkChecker.showOfflineMessage();
-        return DepartmentApiResponse(
-          statusCode: 'NoInternet',
-          statusMessage: ApiErrorLocalizer.currentLocalizations.noInternetConnection,
-        );
-      }
-      if (e.type == DioExceptionType.receiveTimeout ||
-          e.type == DioExceptionType.sendTimeout) {
-        return DepartmentApiResponse(
-          statusCode: '408',
-          statusMessage: ApiErrorLocalizer.currentLocalizations.connectionTimeout,
-        );
-      }
-      if (e.response?.data != null) {
-        try {
-          final errData = asResponseMap(e.response!.data);
-          if (errData != null) {
-            final parsed = DepartmentApiResponse.fromJson(errData);
-            return DepartmentApiResponse(
-              statusCode: parsed.statusCode,
-              statusMessage: ApiErrorLocalizer.localizeCurrent(
-                parsed.statusMessage,
-                defaultMessage: ApiErrorLocalizer.currentLocalizations.somethingWentWrong,
-              ),
-            );
-          }
-        } catch (_) {}
-      }
-      return DepartmentApiResponse(
-        statusCode: e.response?.statusCode?.toString() ?? '500',
-        statusMessage: ApiErrorLocalizer.currentLocalizations.serverErrorTryAgain,
-      );
-    } catch (_) {
-      return DepartmentApiResponse(
-        statusCode: '500',
-        statusMessage: ApiErrorLocalizer.currentLocalizations.somethingWentWrong,
-      );
-    }
+      },
+      onError: (statusCode, statusMessage) => DepartmentApiResponse(
+        statusCode: statusCode,
+        statusMessage: statusMessage,
+      ),
+    );
   }
 
   @override

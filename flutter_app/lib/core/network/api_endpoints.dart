@@ -155,6 +155,11 @@ class ApiEndpoints {
   }) =>
       '$getConsumerProject1?Id=$projectId&ConsumerId=$userId';
 
+  static String get getOrganization =>
+      '$mineralMappingBaseUrl/mineral-mapping/consumer-project/get-organization';
+  static String getOrganizationUrl({required int userId}) =>
+      '$getOrganization?UserId=$userId';
+
   static String get getDepartmentByOrgId =>
       '$masterBaseUrl/master/departments/get-department-by-orgid';
   static String getDepartmentByOrgIdUrl({

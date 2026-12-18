@@ -14,7 +14,6 @@ import '../../shared/widgets/searchable_dropdown_field.dart';
 import '../../providers/operating_context_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../data/repositories/consumer_project_repository.dart';
-import '../../providers/consumer_profile_provider.dart';
 import '../../providers/consumer_projects_provider.dart';
 import '../../shared/widgets/map_location_picker_modal.dart';
 import '../../core/utils/api_error_localizer.dart';
@@ -29,19 +28,26 @@ class CreateProjectScreen extends ConsumerStatefulWidget {
 
 class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
   final _nameController = TextEditingController();
-  final _officeNameController = TextEditingController();
   final _workOrderNoController = TextEditingController();
   final _line1Controller = TextEditingController();
   final _pincodeController = TextEditingController(text: '411001');
 
   String _projectType = 'PRIVATE'; // 'PRIVATE' | 'GOVERNMENT'
-  List<DepartmentModel> _departments = [];
-  Map<int, DepartmentModel> _departmentsById = {};
-  int? _selectedDepartmentId;
-  DepartmentModel? _selectedDepartment;
-  bool _isLoadingDepartments = false;
-  String? _departmentError;
-  int _departmentRequestId = 0;
+  List<OrganizationModel> _organizations = [];
+  Map<int, OrganizationModel> _organizationsById = {};
+  int? _selectedOrganizationId;
+  OrganizationModel? _selectedOrganization;
+  bool _isLoadingOrganizations = false;
+  String? _organizationError;
+  int _organizationRequestId = 0;
+
+  List<DepartmentModel> _offices = [];
+  Map<int, DepartmentModel> _officesById = {};
+  int? _selectedOfficeId;
+  DepartmentModel? _selectedOffice;
+  bool _isLoadingOffices = false;
+  String? _officeError;
+  int _officeRequestId = 0;
 
   String _category = 'RURAL'; // 'URBAN' | 'RURAL'
   String _district = '';
@@ -62,95 +68,66 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
   void initState() {
     super.initState();
     if (_projectType == 'GOVERNMENT') {
-      _loadDepartments();
+      _loadOrganizations();
     }
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _officeNameController.dispose();
     _workOrderNoController.dispose();
     _line1Controller.dispose();
     _pincodeController.dispose();
     super.dispose();
   }
 
-  Future<({int userId, int organizationId})> _resolveDepartmentQueryParams() async {
-    User? user = ref.read(sessionProvider).currentUser;
-    user ??= await ref.read(authRepositoryProvider).getCurrentUser();
-    final parsedUserId = int.tryParse(user?.id ?? '') ?? 0;
-    final userId = parsedUserId > 0 ? parsedUserId : (user?.consumerId ?? 0);
-
-    int orgId = int.tryParse(user?.organizationId ?? '') ?? 0;
-    if (orgId <= 0) {
-      final opOrgId = int.tryParse(ref.read(operatingContextProvider).organization?.id ?? '') ?? 0;
-      if (opOrgId > 0) {
-        orgId = opOrgId;
-      }
-    }
-    if (orgId <= 0) {
-      final projectOrg = ref
-          .read(consumerProjectsProvider)
-          .projects
-          .where((p) => p.organizationId > 0)
-          .firstOrNull;
-      if (projectOrg != null) {
-        orgId = projectOrg.organizationId;
-      }
-    }
-    if (orgId <= 0 && user != null && user.mobileNumber.trim().isNotEmpty) {
-      final cachedProfileOrgId = ref
-          .read(consumerProfileProvider(user.mobileNumber.trim()))
-          .valueOrNull
-          ?.responseData
-          ?.organizationId;
-      if (cachedProfileOrgId != null && cachedProfileOrgId > 0) {
-        orgId = cachedProfileOrgId;
-      } else {
-        try {
-          final profileResp = await ref.read(consumerProfileProvider(user.mobileNumber.trim()).future);
-          final fetchedOrgId = profileResp.responseData?.organizationId ?? 0;
-          if (fetchedOrgId > 0) {
-            orgId = fetchedOrgId;
-          }
-        } catch (_) {}
-      }
-    }
-
-    return (userId: userId, organizationId: orgId);
+  void _clearOfficesState() {
+    _officeRequestId++;
+    _offices = [];
+    _officesById = {};
+    _selectedOfficeId = null;
+    _selectedOffice = null;
+    _isLoadingOffices = false;
+    _officeError = null;
   }
 
-  Future<void> _loadDepartments() async {
-    final requestId = ++_departmentRequestId;
+  Future<int> _resolveOrganizationUserId() async {
+    User? user = ref.read(sessionProvider).currentUser;
+    user ??= await ref.read(authRepositoryProvider).getCurrentUser();
+    final parsedUserId = user?.consumerId ?? 0;
+    return parsedUserId > 0 ? parsedUserId : (user?.consumerId ?? 0);
+  }
+
+  Future<void> _loadOrganizations() async {
+    final requestId = ++_organizationRequestId;
     setState(() {
-      _isLoadingDepartments = true;
-      _departmentError = null;
+      _isLoadingOrganizations = true;
+      _organizationError = null;
     });
 
     try {
-      final params = await _resolveDepartmentQueryParams();
-      if (!mounted || requestId != _departmentRequestId) return;
+      final userId = await _resolveOrganizationUserId();
+      if (!mounted || requestId != _organizationRequestId) return;
 
       final repo = ref.read(consumerProjectRepositoryProvider);
-      final response = await repo.getDepartmentsByOrgId(
-        userId: params.userId,
-        organizationId: params.organizationId,
-      );
+      final response = await repo.getOrganizations(userId: userId);
 
-      if (!mounted || requestId != _departmentRequestId) return;
+      if (!mounted || requestId != _organizationRequestId) return;
 
       final l10n = AppLocalizations.of(context);
       if (response.isSuccess) {
-        final byId = {for (final dept in response.departments) dept.id: dept};
-        final retainedDept = _selectedDepartmentId != null ? byId[_selectedDepartmentId!] : null;
+        final byId = {for (final org in response.organizations) org.id: org};
+        final retainedOrg = _selectedOrganizationId != null ? byId[_selectedOrganizationId!] : null;
         setState(() {
-          _departments = response.departments;
-          _departmentsById = byId;
-          _selectedDepartment = retainedDept;
-          _selectedDepartmentId = retainedDept?.id;
-          _isLoadingDepartments = false;
-          _departmentError = null;
+          _organizations = response.organizations;
+          _organizationsById = byId;
+          _selectedOrganization = retainedOrg;
+          _selectedOrganizationId = retainedOrg?.id;
+          _isLoadingOrganizations = false;
+          _organizationError = null;
+          if (retainedOrg == null) {
+            _clearOfficesState();
+          }
         });
       } else {
         final fallbackErr = l10n?.failedToLoadDepartments ?? 'Failed to load departments. Please try again.';
@@ -158,25 +135,100 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
             ? ApiErrorLocalizer.localize(context, response.statusMessage, defaultMessage: fallbackErr)
             : fallbackErr;
         setState(() {
-          _departments = [];
-          _departmentsById = {};
-          _selectedDepartment = null;
-          _selectedDepartmentId = null;
-          _isLoadingDepartments = false;
-          _departmentError = errMsg;
+          _organizations = [];
+          _organizationsById = {};
+          _selectedOrganization = null;
+          _selectedOrganizationId = null;
+          _isLoadingOrganizations = false;
+          _organizationError = errMsg;
+          _clearOfficesState();
         });
       }
     } catch (e) {
-      if (!mounted || requestId != _departmentRequestId) return;
+      if (!mounted || requestId != _organizationRequestId) return;
       final l10n = AppLocalizations.of(context);
       final fallbackErr = l10n?.failedToLoadDepartments ?? 'Failed to load departments. Please try again.';
       setState(() {
-        _departments = [];
-        _departmentsById = {};
-        _selectedDepartment = null;
-        _selectedDepartmentId = null;
-        _isLoadingDepartments = false;
-        _departmentError = ApiErrorLocalizer.localize(context, e.toString(), defaultMessage: fallbackErr);
+        _organizations = [];
+        _organizationsById = {};
+        _selectedOrganization = null;
+        _selectedOrganizationId = null;
+        _isLoadingOrganizations = false;
+        _organizationError = ApiErrorLocalizer.localize(context, e.toString(), defaultMessage: fallbackErr);
+        _clearOfficesState();
+      });
+    }
+  }
+
+  Future<void> _loadOffices(int organizationId) async {
+    if (organizationId <= 0) return;
+    final requestId = ++_officeRequestId;
+    setState(() {
+      _isLoadingOffices = true;
+      _officeError = null;
+    });
+
+    try {
+      final userId = await _resolveOrganizationUserId();
+      if (!mounted ||
+          requestId != _officeRequestId ||
+          _selectedOrganizationId != organizationId) {
+        return;
+      }
+
+      final repo = ref.read(consumerProjectRepositoryProvider);
+      final response = await repo.getDepartmentsByOrgId(
+        userId: userId,
+        organizationId: organizationId,
+      );
+
+      if (!mounted ||
+          requestId != _officeRequestId ||
+          _selectedOrganizationId != organizationId) {
+        return;
+      }
+
+      final l10n = AppLocalizations.of(context);
+      if (response.isSuccess) {
+        final byId = {for (final office in response.departments) office.id: office};
+        final retainedOffice = _selectedOfficeId != null ? byId[_selectedOfficeId!] : null;
+        setState(() {
+          _offices = response.departments;
+          _officesById = byId;
+          _selectedOffice = retainedOffice;
+          _selectedOfficeId = retainedOffice?.id;
+          _isLoadingOffices = false;
+          _officeError = null;
+        });
+      } else {
+        final fallbackErr = l10n?.failedToLoadOffices ?? 'Failed to load offices. Please try again.';
+        final errMsg = response.statusMessage.isNotEmpty
+            ? ApiErrorLocalizer.localize(context, response.statusMessage, defaultMessage: fallbackErr)
+            : fallbackErr;
+        setState(() {
+          _offices = [];
+          _officesById = {};
+          _selectedOffice = null;
+          _selectedOfficeId = null;
+          _isLoadingOffices = false;
+          _officeError = errMsg;
+        });
+      }
+    } catch (e) {
+      if (!mounted ||
+          requestId != _officeRequestId ||
+          _selectedOrganizationId != organizationId) {
+        return;
+      }
+      final l10n = AppLocalizations.of(context);
+      final fallbackErr = l10n?.failedToLoadOffices ?? 'Failed to load offices. Please try again.';
+      setState(() {
+        _offices = [];
+        _officesById = {};
+        _selectedOffice = null;
+        _selectedOfficeId = null;
+        _isLoadingOffices = false;
+        _officeError = ApiErrorLocalizer.localize(context, e.toString(), defaultMessage: fallbackErr);
       });
     }
   }
@@ -184,8 +236,8 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
   void _onProjectTypeChanged(String projectType) {
     if (_projectType == projectType) return;
     setState(() => _projectType = projectType);
-    if (projectType == 'GOVERNMENT' && !_isLoadingDepartments && (_departments.isEmpty || _departmentError != null)) {
-      _loadDepartments();
+    if (projectType == 'GOVERNMENT' && !_isLoadingOrganizations && (_organizations.isEmpty || _organizationError != null)) {
+      _loadOrganizations();
     }
   }
 
@@ -197,15 +249,15 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
       return;
     }
     if (_projectType == 'GOVERNMENT') {
-      if (_selectedDepartmentId == null || _selectedDepartment == null) {
+      if (_selectedOrganizationId == null || _selectedOrganization == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context)!.errSelectGovDept)),
         );
         return;
       }
-      if (_officeNameController.text.trim().isEmpty) {
+      if (_selectedOfficeId == null || _selectedOffice == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.errEnterOfficeName)),
+          SnackBar(content: Text(AppLocalizations.of(context)!.errSelectOfficeName)),
         );
         return;
       }
@@ -234,7 +286,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
     final bool isGovt = _projectType == 'GOVERNMENT';
     final Map<String, dynamic> payload = {
       'id': 0,
-      'departmentId': isGovt ? (_selectedDepartmentId ?? 0) : 0,
+      'departmentId': isGovt ? (_selectedOrganizationId ?? 0) : 0,
       'projectCode': _workOrderNoController.text.trim(),
       'projectName': _nameController.text.trim(),
       'projectAddress': _line1Controller.text.trim(),
@@ -248,10 +300,10 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
       'projectType': isGovt ? 1 : 0,
       'isDepartmentProject': isGovt,
       'flag': 'I',
-      'districtId': _districtId ?? (isGovt ? _selectedDepartment?.districtId : null) ?? 0,
+      'districtId': _districtId ?? (isGovt ? _selectedOffice?.districtId : null) ?? 0,
       'talukaId': _talukaId ?? 0,
       'censusId': _censusId ?? 0,
-      'office_DeptId': 0,
+      'office_DeptId': isGovt ? (_selectedOfficeId ?? 0) : 0,
       'categoryId': 0,
       'consumerId': user?.consumerId ?? 0,
       'gutNo': '',
@@ -268,7 +320,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
 
       final l10n = AppLocalizations.of(context);
       if (response.isSuccess) {
-        final effectiveDept = isGovt ? _selectedDepartment?.name : null;
+        final effectiveDept = isGovt ? _selectedOrganization?.name : null;
 
         final newProj = Project(
           id: 'proj-${DateTime.now().millisecondsSinceEpoch}',
@@ -278,7 +330,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
           description: _projectType == 'GOVERNMENT' ? 'Govt Project ($effectiveDept) · WO: ${_workOrderNoController.text.trim()}' : 'Private Infrastructure Project',
           projectType: _projectType,
           department: effectiveDept,
-          officeName: _projectType == 'GOVERNMENT' ? _officeNameController.text.trim() : null,
+          officeName: isGovt ? _selectedOffice?.name : null,
           workOrderNumber: _workOrderNoController.text.trim(),
           category: _category,
           city: _category == 'URBAN' ? _city : null,
@@ -517,9 +569,9 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                       child: Builder(
                         builder: (context) {
                           final l10n = AppLocalizations.of(context)!;
-                          final isEmptyState = !_isLoadingDepartments &&
-                              _departmentError == null &&
-                              _departments.isEmpty;
+                          final isEmptyState = !_isLoadingOrganizations &&
+                              _organizationError == null &&
+                              _organizations.isEmpty;
 
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,15 +587,15 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                                       color: AppColors.ink,
                                     ),
                                   ),
-                                  if (!_isLoadingDepartments &&
-                                      (_departmentError != null || _departments.isEmpty))
+                                  if (!_isLoadingOrganizations &&
+                                      (_organizationError != null || _organizations.isEmpty))
                                     TextButton.icon(
                                       style: TextButton.styleFrom(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                         minimumSize: Size.zero,
                                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       ),
-                                      onPressed: _loadDepartments,
+                                      onPressed: _loadOrganizations,
                                       icon: const Icon(Icons.refresh, size: 15, color: AppColors.primary700),
                                       label: Text(
                                         l10n.retryBtn,
@@ -559,41 +611,40 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                               const SizedBox(height: 6),
                               SearchableDropdownField<int>(
                                 key: ValueKey(
-                                  'searchable_dept_${_selectedDepartmentId}_${_departments.length}_${_departmentError != null}',
+                                  'searchable_org_${_selectedOrganizationId}_${_organizations.length}_${_organizationError != null}',
                                 ),
                                 label: 'Department *',
-                                value: _departmentsById.containsKey(_selectedDepartmentId)
-                                    ? _selectedDepartmentId
+                                value: _organizationsById.containsKey(_selectedOrganizationId)
+                                    ? _selectedOrganizationId
                                     : null,
                                 hintText: isEmptyState
                                     ? l10n.noDepartmentsAvailable
                                     : l10n.selectDepartmentHint,
-                                items: _departments.map((d) => d.id).toList(),
-                                itemLabel: (id) => _departmentsById[id]?.name ?? '',
-                                itemSubtitle: (id) {
-                                  final dept = _departmentsById[id];
-                                  if (dept == null) return '';
-                                  return [
-                                    if (dept.division.isNotEmpty) dept.division,
-                                    if (dept.district.isNotEmpty) dept.district,
-                                  ].join(' • ');
-                                },
-                                enabled: !_isLoadingDepartments &&
-                                    _departmentError == null &&
-                                    _departments.isNotEmpty,
-                                isLoading: _isLoadingDepartments,
+                                items: _organizations.map((o) => o.id).toList(),
+                                itemLabel: (id) => _organizationsById[id]?.name ?? '',
+                                enabled: !_isLoadingOrganizations &&
+                                    _organizationError == null &&
+                                    _organizations.isNotEmpty,
+                                isLoading: _isLoadingOrganizations,
                                 loadingText: l10n.loadingDepartments,
-                                errorText: _departmentError,
+                                errorText: _organizationError,
                                 modalTitle: l10n.selectDepartmentHint,
                                 searchHint: l10n.searchDepartmentHint,
                                 noMatchesText: l10n.noMatchesFound,
                                 tryDifferentKeywordsText: l10n.tryDifferentKeywords,
                                 onChanged: (selectedId) {
-                                  final dept = selectedId != null ? _departmentsById[selectedId] : null;
+                                  final org = selectedId != null ? _organizationsById[selectedId] : null;
+                                  final orgChanged = selectedId != _selectedOrganizationId;
                                   setState(() {
-                                    _selectedDepartmentId = selectedId;
-                                    _selectedDepartment = dept;
+                                    _selectedOrganizationId = selectedId;
+                                    _selectedOrganization = org;
+                                    if (orgChanged) {
+                                      _clearOfficesState();
+                                    }
                                   });
+                                  if (orgChanged && selectedId != null && selectedId > 0) {
+                                    _loadOffices(selectedId);
+                                  }
                                 },
                               ),
                               if (isEmptyState) ...[
@@ -606,41 +657,137 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                                   ),
                                 ),
                               ],
-                              if (_selectedDepartment != null &&
-                                  (_selectedDepartment!.division.isNotEmpty ||
-                                      _selectedDepartment!.district.isNotEmpty)) ...[
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.account_balance_outlined,
-                                      size: 14,
-                                      color: AppColors.primary700,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        [
-                                          if (_selectedDepartment!.division.isNotEmpty)
-                                            _selectedDepartment!.division,
-                                          if (_selectedDepartment!.district.isNotEmpty)
-                                            _selectedDepartment!.district,
-                                        ].join(' • '),
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                          color: AppColors.inkSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
                               const SizedBox(height: 12),
-                              AppTextField(
-                                label: 'Office name *',
-                                controller: _officeNameController,
-                                hint: 'e.g. Pune Metro Project Division / PWD Executive Office',
+                              Builder(
+                                builder: (context) {
+                                  final hasOrgSelected = _selectedOrganizationId != null && _selectedOrganizationId! > 0;
+                                  final isOfficeEmptyState = hasOrgSelected &&
+                                      !_isLoadingOffices &&
+                                      _officeError == null &&
+                                      _offices.isEmpty;
+
+                                  return Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          const Text(
+                                            'Office name *',
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.ink,
+                                            ),
+                                          ),
+                                          if (hasOrgSelected &&
+                                              !_isLoadingOffices &&
+                                              (_officeError != null || _offices.isEmpty))
+                                            TextButton.icon(
+                                              style: TextButton.styleFrom(
+                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                                minimumSize: Size.zero,
+                                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                              ),
+                                              onPressed: () => _loadOffices(_selectedOrganizationId!),
+                                              icon: const Icon(Icons.refresh, size: 15, color: AppColors.primary700),
+                                              label: Text(
+                                                l10n.retryBtn,
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: AppColors.primary700,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      SearchableDropdownField<int>(
+                                        key: ValueKey(
+                                          'searchable_office_${_selectedOrganizationId}_${_selectedOfficeId}_${_offices.length}_${_officeError != null}',
+                                        ),
+                                        label: 'Office name *',
+                                        value: _officesById.containsKey(_selectedOfficeId)
+                                            ? _selectedOfficeId
+                                            : null,
+                                        hintText: !hasOrgSelected
+                                            ? l10n.selectDepartmentFirstHint
+                                            : (isOfficeEmptyState
+                                                ? l10n.noOfficesAvailable
+                                                : l10n.selectOfficeHint),
+                                        items: _offices.map((o) => o.id).toList(),
+                                        itemLabel: (id) => _officesById[id]?.name ?? '',
+                                        itemSubtitle: (id) {
+                                          final office = _officesById[id];
+                                          if (office == null) return '';
+                                          return [
+                                            if (office.division.isNotEmpty) office.division,
+                                            if (office.district.isNotEmpty) office.district,
+                                          ].join(' • ');
+                                        },
+                                        enabled: hasOrgSelected &&
+                                            !_isLoadingOffices &&
+                                            _officeError == null &&
+                                            _offices.isNotEmpty,
+                                        isLoading: _isLoadingOffices,
+                                        loadingText: l10n.loadingOffices,
+                                        errorText: _officeError,
+                                        modalTitle: l10n.selectOfficeHint,
+                                        searchHint: l10n.searchOfficeHint,
+                                        noMatchesText: l10n.noMatchesFound,
+                                        tryDifferentKeywordsText: l10n.tryDifferentKeywords,
+                                        onChanged: (selectedOfficeId) {
+                                          final office = selectedOfficeId != null ? _officesById[selectedOfficeId] : null;
+                                          setState(() {
+                                            _selectedOfficeId = selectedOfficeId;
+                                            _selectedOffice = office;
+                                          });
+                                        },
+                                      ),
+                                      if (isOfficeEmptyState) ...[
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          l10n.noOfficesAvailable,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: AppColors.inkSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                      if (_selectedOffice != null &&
+                                          (_selectedOffice!.division.isNotEmpty ||
+                                              _selectedOffice!.district.isNotEmpty)) ...[
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.account_balance_outlined,
+                                              size: 14,
+                                              color: AppColors.primary700,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                [
+                                                  if (_selectedOffice!.division.isNotEmpty)
+                                                    _selectedOffice!.division,
+                                                  if (_selectedOffice!.district.isNotEmpty)
+                                                    _selectedOffice!.district,
+                                                ].join(' • '),
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w500,
+                                                  color: AppColors.inkSecondary,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ],
+                                  );
+                                },
                               ),
                             ],
                           );

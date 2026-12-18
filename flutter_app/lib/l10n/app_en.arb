@@ -620,5 +620,12 @@
   "searchDepartmentHint": "Search department...",
   "loadingDepartments": "Loading departments...",
   "noDepartmentsAvailable": "No departments available.",
-  "failedToLoadDepartments": "Failed to load departments. Please try again."
+  "failedToLoadDepartments": "Failed to load departments. Please try again.",
+  "selectOfficeHint": "Select Office",
+  "searchOfficeHint": "Search office...",
+  "loadingOffices": "Loading offices...",
+  "noOfficesAvailable": "No offices available for selected department.",
+  "failedToLoadOffices": "Failed to load offices. Please try again.",
+  "selectDepartmentFirstHint": "Select department first",
+  "errSelectOfficeName": "Select the issuing / division office."
 }

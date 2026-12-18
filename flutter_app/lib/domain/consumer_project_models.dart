@@ -350,6 +350,70 @@ class ConsumerProjectApiResponse {
   }
 }
 
+class OrganizationModel {
+  final int id;
+  final String name;
+
+  const OrganizationModel({
+    required this.id,
+    required this.name,
+  });
+
+  factory OrganizationModel.fromJson(Map<String, dynamic> json) {
+    return OrganizationModel(
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse(json['id']?.toString() ?? '') ?? 0,
+      name: json['name']?.toString().trim() ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OrganizationModel && runtimeType == other.runtimeType && id == other.id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
+class OrganizationApiResponse {
+  final String statusCode;
+  final String statusMessage;
+  final List<OrganizationModel> organizations;
+
+  const OrganizationApiResponse({
+    required this.statusCode,
+    required this.statusMessage,
+    this.organizations = const [],
+  });
+
+  bool get isSuccess => statusCode == '200' || statusCode == '200.0';
+
+  factory OrganizationApiResponse.fromJson(Map<String, dynamic> json) {
+    final raw = json['responseData'];
+    List<OrganizationModel> list = [];
+    if (raw is List) {
+      list = raw
+          .whereType<Map>()
+          .map((item) => OrganizationModel.fromJson(Map<String, dynamic>.from(item)))
+          .where((o) => o.id > 0 && o.name.isNotEmpty)
+          .toList();
+    }
+
+    return OrganizationApiResponse(
+      statusCode: json['statusCode']?.toString() ?? '500',
+      statusMessage: json['statusMessage']?.toString() ?? '',
+      organizations: list,
+    );
+  }
+}
+
 class DepartmentModel {
   final int id;
   final String name;

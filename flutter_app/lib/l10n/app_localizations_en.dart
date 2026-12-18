@@ -1763,4 +1763,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get failedToLoadDepartments =>
       'Failed to load departments. Please try again.';
+
+  @override
+  String get selectOfficeHint => 'Select Office';
+
+  @override
+  String get searchOfficeHint => 'Search office...';
+
+  @override
+  String get loadingOffices => 'Loading offices...';
+
+  @override
+  String get noOfficesAvailable =>
+      'No offices available for selected department.';
+
+  @override
+  String get failedToLoadOffices => 'Failed to load offices. Please try again.';
+
+  @override
+  String get selectDepartmentFirstHint => 'Select department first';
+
+  @override
+  String get errSelectOfficeName => 'Select the issuing / division office.';
 }
